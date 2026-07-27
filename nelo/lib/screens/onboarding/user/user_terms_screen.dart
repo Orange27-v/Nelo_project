@@ -1,0 +1,138 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/logic/blocs/auth/user/user_auth_bloc.dart';
+import 'package:nelo/logic/blocs/auth/user/user_auth_event.dart';
+import 'package:nelo/logic/blocs/auth/user/user_auth_state.dart';
+import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
+import 'package:nelo/screens/headers/headers.dart';
+
+/// CUSTOMER step 6 — earning terms and consent.
+///
+/// The customer side of the bargain: you choose, you save back, you get paid.
+/// The business terms screen states the opposite side (you pay per sync).
+class UserTermsScreen extends StatefulWidget {
+  const UserTermsScreen({super.key});
+
+  @override
+  State<UserTermsScreen> createState() => _UserTermsScreenState();
+}
+
+class _UserTermsScreenState extends State<UserTermsScreen> {
+  bool _agreed = false;
+
+  static const _points = [
+    (
+      Icons.checklist_rtl,
+      'You choose who reaches you',
+      'Only businesses in the categories you picked can request a sync.',
+    ),
+    (
+      Icons.contacts_outlined,
+      'You must save them back',
+      'A sync only counts when both sides save each other. That is the deal.',
+    ),
+    (
+      Icons.savings_outlined,
+      'You earn ₦25 per sync',
+      'Credited as soon as the sync is confirmed, withdrawable after a short '
+          'verification period.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+
+    return FunnelScaffold(
+      step: 7,
+      totalSteps: UserAuthState.totalSignupSteps,
+      onBack: () => context.read<UserAuthBloc>().add(const UserStepBack()),
+      footer: CustomButton.primary(
+        text: 'Start earning',
+        onPressed: _agreed
+            ? () => context.read<UserAuthBloc>().add(const UserTermsAccepted())
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 16),
+          Text(
+            'You earn ₦25 when you mutually sync',
+            style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 24),
+          ..._points.map((point) {
+            final (icon, title, body) = point;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: kPrimaryColor.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: kPrimaryColor, size: 20),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          body,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: () => setState(() => _agreed = !_agreed),
+            borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Checkbox(
+                    value: _agreed,
+                    activeColor: kPrimaryColor,
+                    onChanged: (value) =>
+                        setState(() => _agreed = value ?? false),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'I agree to be synced only with businesses I approve.',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+}

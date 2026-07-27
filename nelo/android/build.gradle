@@ -1,0 +1,61 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+
+// AGP 8 requires every module to declare a namespace. Some older plugins
+// (contacts_service, for one) predate that and only set `package` in their
+// manifest, which fails configuration. Backfill it for them so the build is
+// not held hostage by an unmaintained transitive dependency.
+//
+// Registered before evaluationDependsOn below — that call forces subprojects
+// to evaluate, and afterEvaluate cannot be added to an evaluated project.
+subprojects {
+    afterEvaluate { project ->
+        if (project.hasProperty("android")) {
+            def androidExt = project.extensions.findByName("android")
+            if (androidExt != null && androidExt.namespace == null) {
+                def manifest = project.file("src/main/AndroidManifest.xml")
+                if (manifest.exists()) {
+                    def pkg = new groovy.xml.XmlSlurper()
+                        .parse(manifest)
+                        .@package
+                        .toString()
+                    if (pkg) {
+                        androidExt.namespace = pkg
+                        logger.lifecycle("Backfilled namespace '${pkg}' for ${project.name}")
+                    }
+                }
+            }
+
+            // Plugins ship with a mix of Java targets while Kotlin defaults to
+            // the JDK running Gradle, which trips AGP's JVM-target validation
+            // ("Java 1.8 vs Kotlin 21"). Pin both to 17 everywhere.
+            androidExt.compileOptions {
+                sourceCompatibility JavaVersion.VERSION_17
+                targetCompatibility JavaVersion.VERSION_17
+            }
+        }
+
+        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            }
+        }
+    }
+}
+
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
