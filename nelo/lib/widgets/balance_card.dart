@@ -101,8 +101,9 @@ class BalanceCardState extends State<BalanceCard> {
                           Flexible(
                             child: Text(
                               _isVisible
-                                  ? '$formattedPending pending — clears in '
-                                      '$kEarningsClearanceDays days'
+                                  ? '$formattedPending pending — clears after '
+                                      '$kEarningsClearanceDays days if the '
+                                      'connection holds'
                                   : '**** pending',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.7),

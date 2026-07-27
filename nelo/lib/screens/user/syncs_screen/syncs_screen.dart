@@ -1,3 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
+import 'package:nelo/logic/blocs/wallet/wallet_event.dart';
+import 'package:nelo/models/pending_reward.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/widgets/contact_sync_modal.dart';
 
@@ -260,13 +264,16 @@ class _SyncsScreenState extends State<SyncsScreen> {
             subjectName: sync['name'],
             onSubmit: (reason) => _handleFlag(sync, reason),
           ),
+          onUnsync: variant == SyncCardVariant.accepted
+              ? () => _handleUnsync(sync)
+              : null,
         );
       },
     );
   }
 
   Future<void> _handleAccept(Map<String, dynamic> sync) async {
-    await ContactSyncModal.show(context, sync);
+    await ContactSyncModal.show(context, sync, opensReward: true);
   }
 
   void _handleDecline(Map<String, dynamic> sync) {
@@ -300,6 +307,53 @@ class _SyncsScreenState extends State<SyncsScreen> {
           CustomSnackBar.show(
             context,
             message: 'Request cancelled',
+            contentType: ContentType.help,
+          );
+        },
+      ),
+    );
+  }
+
+  /// Breaking a mutual sync the customer chose to keep.
+  ///
+  /// The confirmation names the cost when a reward is still inside its
+  /// window. Letting someone unsync without being told they are giving up a
+  /// pending reward would be the sort of surprise the clearance rule exists
+  /// to avoid — the rule only reads as fair if it is visible before the tap,
+  /// not discovered afterwards in the wallet.
+  void _handleUnsync(Map<String, dynamic> sync) {
+    final wallet = context.read<WalletBloc>();
+    final businessId = businessIdFrom(sync);
+    final pending = wallet.state.pendingRewards
+        .where((reward) => reward.businessId == businessId)
+        .fold(0.0, (sum, reward) => sum + reward.amount);
+
+    final name = sync['name'] ?? 'this business';
+    final message = pending > 0
+        ? 'Unsyncing $name means removing them from your contacts. Your '
+            '₦${pending.toStringAsFixed(0)} for this connection has not '
+            'cleared yet, so you will lose it.'
+        : 'Are you sure you want to unsync from $name? They will be removed '
+            'from your contacts.';
+
+    AppBottomSheet.show(
+      context: context,
+      child: ConfirmationSheet(
+        title: 'Unsync',
+        message: message,
+        confirmButtonText: 'Yes, Unsync',
+        onConfirm: () {
+          wallet.add(ConnectionBroken(
+            businessId: businessId,
+            reason: ConnectionBreak.customerUnsynced,
+          ));
+
+          setState(() => _acceptedSyncs
+              .removeWhere((item) => businessIdFrom(item) == businessId));
+
+          CustomSnackBar.show(
+            context,
+            message: 'Unsynced from $name',
             contentType: ContentType.help,
           );
         },

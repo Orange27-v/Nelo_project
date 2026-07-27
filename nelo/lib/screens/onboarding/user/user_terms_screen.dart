@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_state.dart';
+import 'package:nelo/models/legal_document.dart';
 import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
@@ -130,6 +131,10 @@ class _UserTermsScreenState extends State<UserTermsScreen> {
               ),
             ),
           ),
+          // The summary above is the honest short version; these are the
+          // documents it summarises. Agreeing without a route to the full
+          // text is not informed consent.
+          const LegalLinks(audience: LegalAudience.user),
           const SizedBox(height: 16),
         ],
       ),

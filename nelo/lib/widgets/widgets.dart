@@ -12,6 +12,8 @@ export 'custom_text_field.dart';
 export 'dot_indicator.dart';
 export 'delete_account_sheet.dart';
 export 'flag_reason_sheet.dart';
+export 'legal_links.dart';
+export 'legal_markdown.dart';
 export 'settings_kit.dart';
 export 'sync_card.dart';
 export 'loading_modal.dart';

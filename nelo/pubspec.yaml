@@ -90,6 +90,11 @@ flutter:
     - assets/images/icons/
     - assets/animations/checkmark_animation.json
 
+    # The legal handbook, shipped from the repo root rather than copied into
+    # assets/. Two copies of a legal text is two texts, and the stale one
+    # always ends up in front of the customer.
+    - term_policies_conditions.md
+
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/assets-and-images/#from-packages
 

@@ -17,7 +17,10 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => ElevatedButton(
-              onPressed: () => ContactSyncModal.show(context, sampleBusiness),
+              // No reward here: this covers rendering only, and there is no
+              // WalletBloc above this widget to open one against.
+              onPressed: () => ContactSyncModal.show(context, sampleBusiness,
+                  opensReward: false),
               child: const Text('Sync'),
             ),
           ),

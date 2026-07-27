@@ -38,7 +38,14 @@ class NeloApp extends StatelessWidget {
 
         // Post-auth app state.
         BlocProvider(create: (_) => NavigationBloc()),
-        BlocProvider(create: (_) => WalletBloc()..add(LoadWallet())),
+        // The sweep runs at launch as well as on resume: a wallet loaded on a
+        // device that has been shut for a week must not show week-old rewards
+        // still sitting in pending.
+        BlocProvider(
+          create: (_) => WalletBloc()
+            ..add(LoadWallet())
+            ..add(const ClearanceChecked()),
+        ),
         BlocProvider(create: (_) => UserBloc()..add(LoadUserProfile())),
         BlocProvider(create: (_) => BusinessBloc()..add(LoadBusinessProfile())),
         BlocProvider(create: (_) => LeadsBloc()..add(LoadLeads())),
@@ -59,8 +66,38 @@ class NeloApp extends StatelessWidget {
 /// Decides *which* surface is showing and nothing else. Each auth flow owns
 /// its own steps, so a change to the customer funnel cannot reach the
 /// business funnel or vice versa.
-class _AppRouter extends StatelessWidget {
+///
+/// It also owns the clearance sweep, because it is the one widget that
+/// outlives every screen a reward could be earned or lost on.
+class _AppRouter extends StatefulWidget {
   const _AppRouter();
+
+  @override
+  State<_AppRouter> createState() => _AppRouterState();
+}
+
+class _AppRouterState extends State<_AppRouter> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Rewards mature against the wall clock, so a window can close while the
+  /// app is backgrounded. Sweeping on resume is what stops a customer opening
+  /// the wallet to money that should already have cleared.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<WalletBloc>().add(const ClearanceChecked());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

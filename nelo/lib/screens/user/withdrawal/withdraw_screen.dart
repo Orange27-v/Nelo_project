@@ -281,8 +281,8 @@ class _AmountPanel extends StatelessWidget {
           if (state.pendingBalance > 0) ...[
             const SizedBox(height: 4),
             Text(
-              '${_naira(state.pendingBalance)} clears in '
-              '$kEarningsClearanceDays days',
+              '${_naira(state.pendingBalance)} clears after '
+              '$kEarningsClearanceDays days if the connection holds',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
               ),

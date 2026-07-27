@@ -225,7 +225,9 @@ class StatusList extends StatelessWidget {
 
                               // Quick Sync Button
                               GestureDetector(
-                                onTap: () => ContactSyncModal.show(context, business),
+                                onTap: () => ContactSyncModal.show(
+                                    context, business,
+                                    opensReward: true),
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(

@@ -1,5 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/user/contact_sync/contact_sync_bloc.dart';
+import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
+import 'package:nelo/logic/blocs/wallet/wallet_event.dart';
+import 'package:nelo/models/pending_reward.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
 /// Modal dialog driven by [ContactSyncBloc].
@@ -8,16 +11,31 @@ import 'package:nelo/screens/headers/headers.dart';
 class ContactSyncModal extends StatelessWidget {
   final Map<String, dynamic> businessData;
 
+  /// Wallet to open a reward against when the sync lands, or null when this
+  /// sync earns nothing. Captured from the caller rather than looked up here,
+  /// because the dialog builds under the Navigator and the caller is the only
+  /// one that knows whether the person syncing is the customer.
+  final WalletBloc? rewardWallet;
+
   const ContactSyncModal({
     super.key,
     required this.businessData,
+    this.rewardWallet,
   });
 
   /// Static helper to trigger the contact sync flow modal from anywhere in the app
+  ///
+  /// [opensReward] must be stated at every call site. Only the customer
+  /// syncing with a business earns anything — a business syncing from its own
+  /// dashboard is the paying side, and defaulting either way would eventually
+  /// pay the wrong person.
   static Future<void> show(
     BuildContext context,
-    Map<String, dynamic> businessData,
-  ) {
+    Map<String, dynamic> businessData, {
+    required bool opensReward,
+  }) {
+    final rewardWallet = opensReward ? context.read<WalletBloc>() : null;
+
     return showDialog(
       context: context,
       barrierDismissible: false,
@@ -25,7 +43,10 @@ class ContactSyncModal extends StatelessWidget {
         return BlocProvider(
           create: (_) => ContactSyncBloc()
             ..add(StartContactSync(businessData)),
-          child: ContactSyncModal(businessData: businessData),
+          child: ContactSyncModal(
+            businessData: businessData,
+            rewardWallet: rewardWallet,
+          ),
         );
       },
     );
@@ -39,6 +60,15 @@ class ContactSyncModal extends StatelessWidget {
     return BlocConsumer<ContactSyncBloc, ContactSyncState>(
       listener: (context, state) {
         if (state is ContactSyncSuccess) {
+          // Opens the clearance window. Deliberately credits nothing: the
+          // reward is for a connection that lasts, so it is only earned if
+          // this is still standing in kEarningsClearanceDays' time.
+          rewardWallet?.add(SyncConfirmed(
+            businessId: businessIdFrom(businessData),
+            businessName: businessName,
+            syncedAt: DateTime.now(),
+          ));
+
           // Wait 1.5 seconds for checkmark animation to play then close modal
           Future.delayed(const Duration(milliseconds: 1500), () {
             if (context.mounted) {

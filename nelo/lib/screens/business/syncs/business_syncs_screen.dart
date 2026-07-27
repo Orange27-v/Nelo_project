@@ -336,7 +336,8 @@ class _BusinessSyncsScreenState extends State<BusinessSyncsScreen>
   }
 
   void _handleSync(BuildContext context, Map<String, dynamic> sync) async {
-    await ContactSyncModal.show(context, sync);
+    // The business is the paying side — no customer reward opens here.
+    await ContactSyncModal.show(context, sync, opensReward: false);
   }
 
   void _handleDecline(BuildContext context, Map<String, dynamic> sync) {

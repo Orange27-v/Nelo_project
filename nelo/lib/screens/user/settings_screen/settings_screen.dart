@@ -8,6 +8,7 @@ import 'package:nelo/logic/blocs/user/user_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_event.dart';
 import 'package:nelo/logic/blocs/user/user_state.dart';
 import 'package:nelo/screens/headers/headers.dart';
+import 'package:nelo/screens/legal/legal_document_screen.dart';
 
 /// CUSTOMER settings.
 ///
@@ -126,17 +127,25 @@ class SettingsScreen extends StatelessWidget {
                     accent: _accent,
                     onTap: () {},
                   ),
+                  // Read-only from here: someone re-reading what they already
+                  // accepted should not be asked to accept it again.
                   SettingsRow(
                     icon: CupertinoIcons.lock_shield,
                     title: 'Privacy policy',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => LegalDocumentScreen.open(
+                      context,
+                      document: kUserPrivacy,
+                    ),
                   ),
                   SettingsRow(
                     icon: CupertinoIcons.doc_text,
-                    title: 'Terms of service',
+                    title: 'Terms and conditions',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => LegalDocumentScreen.open(
+                      context,
+                      document: kUserTerms,
+                    ),
                   ),
                 ],
               ),

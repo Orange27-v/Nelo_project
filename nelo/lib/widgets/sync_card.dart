@@ -38,6 +38,10 @@ class SyncCard extends StatelessWidget {
   /// Flag a completed sync. Accepted variant only.
   final VoidCallback? onFlag;
 
+  /// Break a completed sync. Accepted variant only, and only rendered when
+  /// provided — the business side has no equivalent action.
+  final VoidCallback? onUnsync;
+
   /// Opens detail. Whole card is tappable when provided.
   final VoidCallback? onTap;
 
@@ -50,6 +54,7 @@ class SyncCard extends StatelessWidget {
     this.onAccept,
     this.onDismiss,
     this.onFlag,
+    this.onUnsync,
     this.onTap,
     this.accent = kPrimaryColor,
   });
@@ -221,20 +226,43 @@ class SyncCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (variant == SyncCardVariant.accepted) ...[
-          GestureDetector(
-            onTap: onFlag,
-            child: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Colors.green.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onUnsync != null) ...[
+                GestureDetector(
+                  onTap: onUnsync,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.link_off,
+                      color: Colors.red.withValues(alpha: 0.7),
+                      size: 14,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              GestureDetector(
+                onTap: onFlag,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isFlagged ? Icons.flag : Icons.flag_outlined,
+                    color: isFlagged ? Colors.orange : theme.dividerColor,
+                    size: 14,
+                  ),
+                ),
               ),
-              child: Icon(
-                isFlagged ? Icons.flag : Icons.flag_outlined,
-                color: isFlagged ? Colors.orange : theme.dividerColor,
-                size: 14,
-              ),
-            ),
+            ],
           ),
           const SizedBox(height: 8),
           _buildStatusBadge(context, 'Synced', isPending: false),

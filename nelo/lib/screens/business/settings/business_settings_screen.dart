@@ -8,6 +8,7 @@ import 'package:nelo/logic/blocs/business/business_bloc.dart';
 import 'package:nelo/logic/blocs/business/business_state.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/business/widgets/business_app_bar_actions.dart';
+import 'package:nelo/screens/legal/legal_document_screen.dart';
 
 /// BUSINESS settings.
 ///
@@ -156,13 +157,19 @@ class BusinessSettingsScreen extends StatelessWidget {
                     icon: CupertinoIcons.lock_shield,
                     title: 'Privacy policy',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => LegalDocumentScreen.open(
+                      context,
+                      document: kBusinessPrivacy,
+                    ),
                   ),
                   SettingsRow(
                     icon: CupertinoIcons.doc_text,
-                    title: 'Terms of service',
+                    title: 'Terms and conditions',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => LegalDocumentScreen.open(
+                      context,
+                      document: kBusinessTerms,
+                    ),
                   ),
                 ],
               ),

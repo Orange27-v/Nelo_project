@@ -23,7 +23,19 @@ const double kMinWithdrawal = 500;
 /// Largest single payout, in naira.
 const double kMaxWithdrawal = 30000;
 
-/// Days a sync's earnings stay pending before they become withdrawable.
+/// Reward for one verified connection, in naira.
+const double kSyncRewardAmount = 25;
+
+/// Days a connection must hold before its reward clears.
+///
+/// This is a condition, not a payment delay. The reward is for a connection
+/// that lasts, so it clears only if the window elapses with the connection
+/// still standing — if the customer unsyncs or blocks inside the window, the
+/// reward is forfeited rather than merely postponed. See PendingReward.
+///
+/// Nothing is ever clawed back after it clears: retroactive debits destroy
+/// trust faster than anything else we could do, so the window is the only
+/// enforcement point.
 const int kEarningsClearanceDays = 5;
 
 // NOTE: We are using 'loremflickr.com' with the 'lock=' parameter.

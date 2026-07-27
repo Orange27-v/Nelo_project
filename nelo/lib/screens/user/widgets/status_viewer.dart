@@ -201,7 +201,7 @@ class _StatusViewerState extends State<StatusViewer>
   Future<void> _handleSync() async {
     _pause();
     final business = widget.businessesWithStatus[_currentBusinessIndex];
-    await ContactSyncModal.show(context, business);
+    await ContactSyncModal.show(context, business, opensReward: true);
     if (mounted) _resume();
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_state.dart';
+import 'package:nelo/models/legal_document.dart';
 import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
@@ -134,6 +135,7 @@ class _BusinessTermsScreenState extends State<BusinessTermsScreen> {
               ),
             ),
           ),
+          const LegalLinks(audience: LegalAudience.business),
           const SizedBox(height: 16),
         ],
       ),
