@@ -33,6 +33,13 @@ Route::middleware(['auth:sanctum', 'profile:customer'])
         Route::put('profile', [OnboardingController::class, 'profile']);
         Route::post('consent', [OnboardingController::class, 'consent']);
 
+        /*
+         * Reach controls. Not part of the funnel — reachable for the life of
+         * the account, because withdrawing consent must never be harder than
+         * giving it.
+         */
+        Route::put('settings', [OnboardingController::class, 'settings']);
+
         // --- Home -----------------------------------------------------------
         // One call rather than four round trips before anything renders.
         Route::get('home', HomeController::class);

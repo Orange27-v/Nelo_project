@@ -1,87 +1,65 @@
 import 'package:equatable/equatable.dart';
-import 'package:nelo/models/bank_account.dart';
-import 'package:nelo/models/pending_reward.dart';
+import 'package:nelo/models/money.dart';
+import 'package:nelo/models/wallet.dart';
 
-abstract class WalletEvent extends Equatable {
+sealed class WalletEvent extends Equatable {
   const WalletEvent();
 
   @override
   List<Object?> get props => [];
 }
 
-class LoadWallet extends WalletEvent {}
-
-class AddTransaction extends WalletEvent {
-  final Map<String, dynamic> transaction;
-  const AddTransaction(this.transaction);
-
-  @override
-  List<Object?> get props => [transaction];
-}
-
-/// A mutual sync was verified, opening a reward on that connection.
+/// Load the balance, the pending rewards and the statement in one pass.
 ///
-/// This does not credit anything. It starts the clearance window; the reward
-/// is only earned if the connection is still standing when the window closes.
-class SyncConfirmed extends WalletEvent {
-  final String businessId;
-  final String businessName;
-  final DateTime syncedAt;
+/// There is no client-side clearance sweep any more. Rewards mature on the
+/// server against its own clock — a device clock is something a person can
+/// move, and money that clears because somebody changed their date is not a
+/// rule at all. Refreshing on resume is what makes a cleared reward appear.
+class WalletRequested extends WalletEvent {
+  const WalletRequested({this.silent = false});
 
-  const SyncConfirmed({
-    required this.businessId,
-    required this.businessName,
-    required this.syncedAt,
-  });
+  final bool silent;
 
   @override
-  List<Object?> get props => [businessId, businessName, syncedAt];
+  List<Object?> get props => [silent];
 }
 
-/// A synced connection ended. Forfeits the pending reward unless the break
-/// was the business's doing.
-class ConnectionBroken extends WalletEvent {
-  final String businessId;
-  final ConnectionBreak reason;
+/// Next page of the statement.
+class TransactionsRequested extends WalletEvent {
+  const TransactionsRequested(this.page);
 
-  const ConnectionBroken({required this.businessId, required this.reason});
+  final int page;
 
   @override
-  List<Object?> get props => [businessId, reason];
+  List<Object?> get props => [page];
 }
 
-/// Sweep matured rewards into the available balance.
+/// Save a payout destination. The name is resolved by the bank, not typed.
+class BankAccountAdded extends WalletEvent {
+  const BankAccountAdded({required this.accountNumber, required this.bank});
+
+  final String accountNumber;
+  final Bank bank;
+
+  @override
+  List<Object?> get props => [accountNumber, bank];
+}
+
+/// Withdraw.
 ///
-/// [now] is injectable so the sweep can be tested without waiting five days;
-/// production passes nothing and uses the wall clock.
-class ClearanceChecked extends WalletEvent {
-  final DateTime? now;
-
-  const ClearanceChecked({this.now});
-
-  @override
-  List<Object?> get props => [now];
-}
-
-/// Set or change where payouts land.
-class PayoutAccountChanged extends WalletEvent {
-  final BankAccount account;
-  const PayoutAccountChanged(this.account);
-
-  @override
-  List<Object?> get props => [account];
-}
-
-/// Debit the available balance and record the payout.
-///
-/// Limits are re-checked in the handler as well as the UI — a screen can be
-/// bypassed, the bloc cannot.
+/// Every bound is re-checked on the server whatever this screen allowed, so
+/// a rejection here is the server's answer and is shown as such.
 class WithdrawalRequested extends WalletEvent {
-  final double amount;
-  final String reference;
+  const WithdrawalRequested({required this.amount, required this.account});
 
-  const WithdrawalRequested({required this.amount, required this.reference});
+  final Money amount;
+  final PayoutAccount account;
 
   @override
-  List<Object?> get props => [amount, reference];
+  List<Object?> get props => [amount, account];
+}
+
+/// Clear the last error or result so a screen can be reopened cleanly.
+class WalletMessageCleared extends WalletEvent {
+  const WalletMessageCleared();
 }

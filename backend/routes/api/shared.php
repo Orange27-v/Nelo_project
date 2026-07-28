@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Customer\OnboardingController;
 use App\Http\Controllers\Api\V1\Shared\AuthController;
+use App\Http\Controllers\Api\V1\Shared\BankController;
 use App\Http\Controllers\Api\V1\Shared\BusinessProfileController;
 use App\Http\Controllers\Api\V1\Shared\InterestController;
 use App\Http\Controllers\Api\V1\Shared\MeController;
@@ -25,6 +26,14 @@ use Illuminate\Support\Facades\Route;
  */
 Route::get('interests', [InterestController::class, 'index'])
     ->middleware('throttle:60,1');
+
+/*
+ * The bank list, with the codes a payout recipient needs. Authenticated —
+ * it is only reached from the withdrawal screen, and there is no reason to
+ * let anonymous traffic drive calls to Paystack on our key.
+ */
+Route::get('banks', BankController::class)
+    ->middleware(['auth:sanctum', 'throttle:30,1']);
 
 Route::prefix('auth')->group(function (): void {
     /*

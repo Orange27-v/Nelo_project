@@ -1,27 +1,27 @@
+import 'package:nelo/models/wallet.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
+/// One ledger entry, in full.
+///
+/// The reference shown here is the ledger's own entry id. It used to be
+/// generated from the current timestamp, which meant somebody reading it out
+/// to support quoted a different number every time they reopened the screen —
+/// a reference that identifies nothing is worse than none.
 class TransactionDetailScreen extends StatelessWidget {
-  final Map<String, dynamic> transaction;
-
   const TransactionDetailScreen({super.key, required this.transaction});
+
+  final LedgerTransaction transaction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isCredit = transaction['isCredit'] as bool;
-    final color = isCredit ? colorScheme.primary : colorScheme.error;
-    final amount = transaction['amount'] as double;
-    final title = transaction['title'] as String;
-    final description = transaction['description'] as String;
-    final date = transaction['date'] as String;
-    final time = transaction['time'] as String;
-    final icon = transaction['icon'] as IconData;
+    final color = transaction.isCredit ? colorScheme.primary : colorScheme.error;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: CustomAppBar(
-        title: 'Transaction Details',
+        title: 'Transaction details',
         showBackButton: true,
         onBackButtonPressed: () => Navigator.of(context).pop(),
       ),
@@ -32,21 +32,22 @@ class TransactionDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with icon and amount
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: color.withValues(alpha: 0.1),
-                    child: Icon(icon, color: color, size: 32),
+              Center(
+                child: CircleAvatar(
+                  radius: 32,
+                  backgroundColor: color.withValues(alpha: 0.1),
+                  child: Icon(
+                    _icon(transaction),
+                    color: color,
+                    size: 32,
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: 16),
               Center(
                 child: Text(
-                  '${isCredit ? '+' : '-'}₦${amount.toStringAsFixed(2)}',
+                  '${transaction.isCredit ? '+' : '-'}'
+                  '${transaction.amount.format()}',
                   style: theme.textTheme.headlineLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: color,
@@ -56,30 +57,34 @@ class TransactionDetailScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Center(
                 child: Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+                  transaction.label,
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w500),
                 ),
               ),
               const SizedBox(height: 32),
               const Divider(),
               const SizedBox(height: 16),
-
-              // Transaction details
-              _buildDetailRow('Description', description, context),
+              _Row(
+                label: 'Date',
+                value: DateFormat('dd MMM yyyy')
+                    .format(transaction.occurredAt.toLocal()),
+              ),
               const SizedBox(height: 16),
-              _buildDetailRow('Date', date, context),
+              _Row(
+                label: 'Time',
+                value:
+                    DateFormat.jm().format(transaction.occurredAt.toLocal()),
+              ),
               const SizedBox(height: 16),
-              _buildDetailRow('Time', time, context),
+              // The ledger's running total after this entry. It comes from the
+              // server, so this page and the balance card cannot disagree.
+              _Row(
+                label: 'Balance after',
+                value: transaction.balanceAfter.format(),
+              ),
               const SizedBox(height: 16),
-              _buildDetailRow(
-                  'Status', 'Completed', context), // Assuming all are completed
-              const SizedBox(height: 16),
-              _buildDetailRow(
-                  'Transaction ID',
-                  'TXN${DateTime.now().millisecondsSinceEpoch}',
-                  context), // Dummy ID
+              _Row(label: 'Reference', value: 'NEL-${transaction.id}'),
             ],
           ),
         ),
@@ -87,23 +92,42 @@ class TransactionDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, BuildContext context) {
+  static IconData _icon(LedgerTransaction transaction) =>
+      switch (transaction.type) {
+        'reward_cleared' => Icons.check_circle_outline_rounded,
+        'reward_opened' => Icons.hourglass_bottom_rounded,
+        'reward_forfeited' => Icons.remove_circle_outline_rounded,
+        'payout' => Icons.account_balance_outlined,
+        'payout_reversed' => Icons.undo_rounded,
+        _ => transaction.isCredit
+            ? Icons.arrow_downward_rounded
+            : Icons.arrow_upward_rounded,
+      };
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
           ),
         ),
         Text(
           value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-          ),
+          style:
+              theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
         ),
       ],
     );

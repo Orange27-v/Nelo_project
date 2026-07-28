@@ -1,4 +1,6 @@
 import 'package:nelo/data/api_client.dart';
+import 'package:nelo/models/money.dart';
+import 'package:nelo/models/wallet.dart';
 import 'package:nelo/models/session.dart';
 
 /// The merchant side of an account.
@@ -50,4 +52,46 @@ class BusinessRepository {
   Future<Session> setAudience(List<String> slugs) async => Session.fromJson(
         await _api.put('/business/audience', body: {'audience': slugs}),
       );
+
+  // --- Wallet ---------------------------------------------------------------
+
+  /// Available and held, plus how many syncs the available balance buys.
+  ///
+  /// The merchant's wallet is separate from the customer's in every sense:
+  /// different ledger account, different rules, and money only ever flows one
+  /// way — in by top-up, out by sync. There is no withdrawal.
+  Future<BusinessWallet> wallet() async =>
+      BusinessWallet.fromJson(await _api.get('/business/wallet'));
+
+  Future<List<LedgerTransaction>> transactions({int page = 1}) async {
+    final body = await _api.get('/business/wallet/transactions', query: {
+      'page': page,
+    });
+
+    return (body['data'] as List)
+        .map((json) => LedgerTransaction.fromJson(json as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  /// Start a top-up.
+  ///
+  /// Returns a checkout URL and nothing else. The balance moves when the
+  /// webhook confirms the money — a merchant coming back from the browser
+  /// proves nothing, because they may simply have closed the page.
+  Future<TopUp> startTopUp(Money amount) async => TopUp.fromJson(
+        await _api.post('/business/wallet/top-up', body: {
+          'amount_kobo': amount.kobo,
+        }),
+      );
+
+  Future<List<TopUp>> topUps({int page = 1}) async {
+    final body = await _api.get('/business/wallet/top-ups', query: {
+      'page': page,
+    });
+
+    return (body['data'] as List)
+        .map((json) => TopUp.fromJson(json as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
 }

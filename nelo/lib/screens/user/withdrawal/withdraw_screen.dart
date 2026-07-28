@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
-import 'package:nelo/logic/blocs/wallet/wallet_state.dart';
+import 'package:nelo/models/money.dart';
+import 'package:nelo/models/wallet.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/withdrawal/widgets/bank_account_sheet.dart';
 import 'package:nelo/screens/user/withdrawal/widgets/withdraw_confirm_sheet.dart';
@@ -19,16 +20,26 @@ class WithdrawScreen extends StatefulWidget {
 
 class _WithdrawScreenState extends State<WithdrawScreen> {
   final _controller = TextEditingController();
-  double _amount = 0;
+
+  /// Whole naira, held as [Money] so nothing on this screen ever touches a
+  /// float. The field only accepts digits, so there are no kobo to lose.
+  Money _amount = Money.zero;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(() {
+      final digits = _controller.text.replaceAll(RegExp(r'[^0-9]'), '');
+
       setState(() {
-        _amount = double.tryParse(_controller.text.replaceAll(',', '')) ?? 0;
+        _amount =
+            digits.isEmpty ? Money.zero : Money.fromNaira(int.parse(digits));
       });
     });
+
+    // The bounds and the balance are the server's, so the screen cannot open
+    // against numbers that were true when the app started.
+    context.read<WalletBloc>().add(const WalletRequested(silent: true));
   }
 
   @override
@@ -39,31 +50,39 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
 
   /// Input formatters only run on typing, so a preset has to format its own
   /// value or "5000" would appear next to a typed "5,000".
-  void _setAmount(double value) {
-    final text = NumberFormat.decimalPattern().format(value.round());
+  void _setAmount(Money value) {
+    final text = NumberFormat.decimalPattern().format(value.kobo ~/ 100);
     _controller.text = text;
     _controller.selection = TextSelection.collapsed(offset: text.length);
   }
 
   /// Null when the amount is acceptable. An empty field is not an error —
   /// the button is simply disabled.
-  String? _validationError(double available) {
-    if (_amount == 0) return null;
-    if (_amount < kMinWithdrawal) {
-      return 'Minimum withdrawal is ${_naira(kMinWithdrawal)}';
+  ///
+  /// Every bound here is re-checked on the server, so this is courtesy rather
+  /// than enforcement: it saves a round trip to be told something the screen
+  /// already knew.
+  String? _validationError(WalletState state) {
+    if (_amount.isZero) return null;
+
+    final summary = state.summary;
+
+    if (_amount < summary.minWithdrawal) {
+      return 'Minimum withdrawal is ${summary.minWithdrawal.format()}';
     }
-    if (_amount > kMaxWithdrawal) {
-      return 'Maximum per withdrawal is ${_naira(kMaxWithdrawal)}';
+    if (_amount > summary.maxWithdrawal) {
+      return 'Maximum per withdrawal is ${summary.maxWithdrawal.format()}';
     }
-    if (_amount > available) {
-      return 'You only have ${_naira(available)} available';
+    if (_amount > summary.available) {
+      return 'You only have ${summary.available.format()} available';
     }
+
     return null;
   }
 
   bool _canWithdraw(WalletState state) =>
-      _amount > 0 &&
-      _validationError(state.availableBalance) == null &&
+      _amount.isPositive &&
+      _validationError(state) == null &&
       state.hasPayoutAccount;
 
   @override
@@ -72,7 +91,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
 
     return BlocBuilder<WalletBloc, WalletState>(
       builder: (context, state) {
-        final error = _validationError(state.availableBalance);
+        final error = _validationError(state);
 
         return Scaffold(
           backgroundColor: theme.scaffoldBackgroundColor,
@@ -100,9 +119,9 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                       Center(
                         child: Text(
                           error ??
-                              '${_naira(kMinWithdrawal)} – '
-                                  '${_naira(kMaxWithdrawal)} per withdrawal · '
-                                  'No fees',
+                              '${state.summary.minWithdrawal.format()} – '
+                                  '${state.summary.maxWithdrawal.format()} '
+                                  'per withdrawal · No fees',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: error != null
@@ -113,10 +132,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _PresetGrid(
-                        available: state.availableBalance,
-                        onSelect: _setAmount,
-                      ),
+                      _PresetGrid(summary: state.summary, onSelect: _setAmount),
                       const SizedBox(height: 22),
                       Text(
                         'Sends to',
@@ -135,8 +151,9 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: CustomButton.primary(
-                    text:
-                        _amount > 0 ? 'Withdraw ${_naira(_amount)}' : 'Withdraw',
+                    text: _amount.isPositive
+                        ? 'Withdraw ${_amount.format()}'
+                        : 'Withdraw',
                     onPressed: _canWithdraw(state)
                         ? () => WithdrawConfirmSheet.show(
                               context: context,
@@ -154,12 +171,6 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     );
   }
 }
-
-String _naira(double value) =>
-    NumberFormat.currency(symbol: '₦', decimalDigits: 0).format(value);
-
-String _nairaExact(double value) =>
-    NumberFormat.currency(symbol: '₦', decimalDigits: 2).format(value);
 
 /// Groups digits as you type: 5000 becomes 5,000.
 class _ThousandsFormatter extends TextInputFormatter {
@@ -273,16 +284,16 @@ class _AmountPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Available : ${_nairaExact(state.availableBalance)}',
+            'Available : ${state.summary.available.formatGrouped()}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
           ),
-          if (state.pendingBalance > 0) ...[
+          if (state.summary.pending.isPositive) ...[
             const SizedBox(height: 4),
             Text(
-              '${_naira(state.pendingBalance)} clears after '
-              '$kEarningsClearanceDays days if the connection holds',
+              '${state.summary.pending.format()} clears once each connection '
+              'has held for its window',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
               ),
@@ -295,21 +306,29 @@ class _AmountPanel extends StatelessWidget {
 }
 
 /// Three-column preset grid. Only offers amounts that would be accepted.
+///
+/// Bounds come from the server rather than from constants compiled into the
+/// app: a chip enabled by a stale limit is a withdrawal the customer is
+/// invited to make and then refused for.
 class _PresetGrid extends StatelessWidget {
-  final double available;
-  final ValueChanged<double> onSelect;
+  final WalletSummary summary;
+  final ValueChanged<Money> onSelect;
 
-  const _PresetGrid({required this.available, required this.onSelect});
+  const _PresetGrid({required this.summary, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
-    final presets = [1000.0, 2000.0, 5000.0, 10000.0, 20000.0]
-        .where((value) => value <= available && value <= kMaxWithdrawal)
-        .toList();
+    final presets = [1000, 2000, 5000, 10000, 20000]
+        .map(Money.fromNaira)
+        .where((value) =>
+            value <= summary.available && value <= summary.maxWithdrawal)
+        .toList(growable: false);
 
-    final maxWithdrawable =
-        available < kMaxWithdrawal ? available : kMaxWithdrawal;
-    final showAll = maxWithdrawable >= kMinWithdrawal;
+    final maxWithdrawable = summary.available < summary.maxWithdrawal
+        ? summary.available
+        : summary.maxWithdrawal;
+
+    final showAll = maxWithdrawable >= summary.minWithdrawal;
 
     if (presets.isEmpty && !showAll) return const SizedBox.shrink();
 
@@ -322,11 +341,12 @@ class _PresetGrid extends StatelessWidget {
       childAspectRatio: 2.6,
       children: [
         ...presets.map(
-          (value) => _Chip(label: _naira(value), onTap: () => onSelect(value)),
+          (value) =>
+              _Chip(label: value.format(), onTap: () => onSelect(value)),
         ),
         if (showAll)
           _Chip(
-            label: available <= kMaxWithdrawal ? 'All' : 'Max',
+            label: summary.available <= summary.maxWithdrawal ? 'All' : 'Max',
             emphasised: true,
             onTap: () => onSelect(maxWithdrawable),
           ),

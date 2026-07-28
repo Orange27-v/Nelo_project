@@ -1,14 +1,20 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/repositories/wallet_repository.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
-import 'package:nelo/logic/blocs/wallet/wallet_event.dart';
-import 'package:nelo/models/bank_account.dart';
+import 'package:nelo/models/wallet.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
 /// Set or change the payout destination.
 ///
-/// A sheet rather than a screen: adding your own account is a detour from
-/// withdrawing, not a step in it. Resolving the account name is what proves
-/// the number is right, so there is no "confirm the name" screen afterwards.
+/// The bank list is fetched, not shipped: a name alone cannot create a
+/// transfer recipient — Paystack wants the code — and the list changes
+/// whenever a bank merges or a new microfinance bank is licensed.
+///
+/// The account name is never typed and never guessed here. The server asks
+/// the bank and stores their answer, and this sheet shows what came back. A
+/// name the customer supplied that does not match the number is how a payout
+/// reaches a stranger.
 class BankAccountSheet extends StatefulWidget {
   const BankAccountSheet({super.key});
 
@@ -16,36 +22,27 @@ class BankAccountSheet extends StatefulWidget {
     AppBottomSheet.show(context: context, child: const BankAccountSheet());
   }
 
-  static const List<String> banks = [
-    'Access Bank',
-    'First Bank',
-    'GTBank',
-    'Kuda',
-    'Moniepoint',
-    'Opay',
-    'Palmpay',
-    'Stanbic IBTC',
-    'Sterling Bank',
-    'UBA',
-    'Union Bank',
-    'Zenith Bank',
-  ];
-
   @override
   State<BankAccountSheet> createState() => _BankAccountSheetState();
 }
 
 class _BankAccountSheetState extends State<BankAccountSheet> {
   final _accountNumber = TextEditingController();
-  String? _bank;
-  String? _resolvedName;
-  bool _isResolving = false;
+
+  List<Bank> _banks = const [];
+  Bank? _bank;
+
+  bool _isLoadingBanks = true;
+  bool _isSaving = false;
+
   String? _error;
+  PayoutAccount? _saved;
 
   @override
   void initState() {
     super.initState();
-    _accountNumber.addListener(_onChanged);
+    _accountNumber.addListener(() => setState(() => _error = null));
+    _loadBanks();
   }
 
   @override
@@ -54,52 +51,75 @@ class _BankAccountSheetState extends State<BankAccountSheet> {
     super.dispose();
   }
 
-  bool get _canResolve =>
-      _bank != null && _accountNumber.text.trim().length == 10;
+  Future<void> _loadBanks() async {
+    try {
+      final banks = await context.read<WalletRepository>().banks();
 
-  void _onChanged() {
-    // Editing invalidates a previous lookup.
-    if (_resolvedName != null || _error != null) {
-      setState(() {
-        _resolvedName = null;
-        _error = null;
-      });
-    } else {
-      setState(() {});
+      if (mounted) {
+        setState(() {
+          _banks = banks;
+          _isLoadingBanks = false;
+        });
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() {
+          _isLoadingBanks = false;
+          _error = error.message;
+        });
+      }
     }
-
-    if (_canResolve) _resolve();
   }
 
-  /// Stands in for the Paystack account-resolution call.
-  Future<void> _resolve() async {
-    setState(() => _isResolving = true);
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
+  bool get _canSave =>
+      _bank != null && _accountNumber.text.trim().length == 10 && !_isSaving;
+
+  Future<void> _save() async {
+    final bank = _bank;
+    if (bank == null) return;
 
     setState(() {
-      _isResolving = false;
-      _resolvedName = 'Chinedu Okeke';
+      _isSaving = true;
+      _error = null;
     });
-  }
 
-  void _save() {
-    final name = _resolvedName;
-    if (name == null || _bank == null) return;
+    try {
+      final account = await context.read<WalletRepository>().addBankAccount(
+            accountNumber: _accountNumber.text.trim(),
+            bank: bank,
+          );
 
-    context.read<WalletBloc>().add(PayoutAccountChanged(BankAccount(
-          accountName: name,
-          accountNumber: _accountNumber.text.trim(),
-          bankName: _bank!,
-        )));
+      if (!mounted) return;
 
-    Navigator.of(context).pop();
+      // The list behind this sheet has to know about the new destination
+      // before the withdraw screen reads it.
+      context.read<WalletBloc>().add(const WalletRequested(silent: true));
+
+      setState(() {
+        _isSaving = false;
+        _saved = account;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isSaving = false;
+        _error = switch (error) {
+          UpstreamException() =>
+            'Your bank could not confirm that number. Check it and try again.',
+          ValidationException() => error.message,
+          NetworkException() => 'No connection. Nothing was saved.',
+          _ => error.message,
+        };
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
+    final saved = _saved;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -123,114 +143,173 @@ class _BankAccountSheetState extends State<BankAccountSheet> {
             ),
           ),
           const SizedBox(height: 24),
-          Text(
-            'Where should we send it?',
-            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Payouts go to an account in your own name.',
-            style: textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          if (saved != null) ...[
+            _Confirmed(account: saved),
+            const SizedBox(height: 24),
+            CustomButton.primary(
+              text: 'Done',
+              onPressed: () => Navigator.of(context).pop(),
             ),
-          ),
-          const SizedBox(height: 24),
-          DropdownButtonFormField<String>(
-            initialValue: _bank,
-            isExpanded: true,
-            hint: const Text('Select bank'),
-            decoration: _fieldDecoration(theme, Icons.account_balance_outlined),
-            items: BankAccountSheet.banks
-                .map((b) => DropdownMenuItem(value: b, child: Text(b)))
-                .toList(),
-            onChanged: (value) {
-              setState(() => _bank = value);
-              if (_canResolve) _resolve();
-            },
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _accountNumber,
-            keyboardType: TextInputType.number,
-            maxLength: 10,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: _fieldDecoration(
-              theme,
-              Icons.numbers,
-              hint: '10-digit account number',
-            ).copyWith(counterText: ''),
-          ),
-          const SizedBox(height: 12),
-          if (_isResolving)
-            Row(
-              children: [
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 10),
-                Text('Checking account...', style: textTheme.bodySmall),
-              ],
-            )
-          else if (_resolvedName != null)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: kPrimaryColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle,
-                      color: kPrimaryColor, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _resolvedName!,
-                      style: textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else if (_error != null)
+          ] else ...[
             Text(
-              _error!,
-              style: textTheme.bodySmall?.copyWith(color: Colors.red),
+              'Where should we send it?',
+              style:
+                  textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
-          const SizedBox(height: 24),
-          CustomButton.primary(
-            text: 'Save account',
-            onPressed: _resolvedName == null ? null : _save,
-          ),
+            const SizedBox(height: 8),
+            Text(
+              'Payouts go to an account in your own name. We check the name '
+              'with your bank before saving it.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 24),
+            if (_isLoadingBanks)
+              const Center(child: CircularProgressIndicator())
+            else
+              DropdownButtonFormField<Bank>(
+                initialValue: _bank,
+                isExpanded: true,
+                hint: const Text('Select bank'),
+                decoration:
+                    _fieldDecoration(theme, Icons.account_balance_outlined),
+                items: _banks
+                    .map((bank) => DropdownMenuItem(
+                          value: bank,
+                          child: Text(
+                            bank.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ))
+                    .toList(growable: false),
+                onChanged: (value) => setState(() {
+                  _bank = value;
+                  _error = null;
+                }),
+              ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _accountNumber,
+              keyboardType: TextInputType.number,
+              maxLength: 10,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _fieldDecoration(
+                theme,
+                Icons.numbers,
+                hint: '10-digit account number',
+              ).copyWith(counterText: ''),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 24),
+            CustomButton.primary(
+              text: _isSaving ? 'Checking with your bank…' : 'Save account',
+              onPressed: _canSave ? _save : null,
+            ),
+          ],
         ],
       ),
     );
   }
 
-  InputDecoration _fieldDecoration(ThemeData theme, IconData icon,
-      {String? hint}) {
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: Icon(icon, color: kPrimaryColor, size: 20),
-      filled: true,
-      fillColor: theme.colorScheme.surface,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-        borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-        borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-        borderSide: const BorderSide(color: kPrimaryColor, width: 2),
-      ),
+  InputDecoration _fieldDecoration(
+    ThemeData theme,
+    IconData icon, {
+    String? hint,
+  }) =>
+      InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon, color: kPrimaryColor, size: 20),
+        filled: true,
+        fillColor: theme.colorScheme.surface,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+          borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+          borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+          borderSide: const BorderSide(color: kPrimaryColor, width: 2),
+        ),
+      );
+}
+
+/// The bank's answer, shown back.
+///
+/// This is the check: if the name is not theirs, the number is wrong, and it
+/// is far better to find that out here than after a payout has left.
+class _Confirmed extends StatelessWidget {
+  const _Confirmed({required this.account});
+
+  final PayoutAccount account;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Account saved',
+          style:
+              theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: kPrimaryColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.check_circle, color: kPrimaryColor, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      account.accountName,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${account.bankName} · ${account.maskedNumber}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'If that is not your name, the account number is wrong. Add it again '
+          'before withdrawing.',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+      ],
     );
   }
 }

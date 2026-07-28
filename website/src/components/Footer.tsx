@@ -6,17 +6,17 @@ import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 
 interface FooterProps {
-  onOpenDownloadModal: () => void;
+  onOpenDownloadModal?: () => void;
 }
 
 /**
  * Footer Component.
  * Dark obsidian background with navigation, safety information, and brand tagline.
  */
-export default function Footer({ onOpenDownloadModal }: FooterProps): React.JSX.Element {
+export default function Footer({ onOpenDownloadModal = () => {} }: FooterProps): React.JSX.Element {
   return (
     <footer className="bg-slate-950 text-white border-t border-slate-800 pt-16 pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12">
         
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-slate-800">
           
@@ -92,19 +92,19 @@ export default function Footer({ onOpenDownloadModal }: FooterProps): React.JSX.
                 <span>Verified Mobile Phone Gateway</span>
               </li>
               <li>
-                <span className="hover:text-lime-400 cursor-pointer">
+                <Link href="/privacy" className="hover:text-lime-400 transition-colors">
                   Mutual Consent &amp; Privacy Policy
-                </span>
+                </Link>
               </li>
               <li>
-                <span className="hover:text-lime-400 cursor-pointer">
-                  Terms of Service &amp; Fair Exchange Rules
-                </span>
+                <Link href="/terms" className="hover:text-lime-400 transition-colors">
+                  Terms of Service &amp; Governance Rules
+                </Link>
               </li>
               <li>
-                <span className="hover:text-lime-400 cursor-pointer">
+                <Link href="/terms" className="hover:text-lime-400 transition-colors">
                   Anti-Spam &amp; Retention Policy
-                </span>
+                </Link>
               </li>
             </ul>
           </div>
@@ -114,9 +114,6 @@ export default function Footer({ onOpenDownloadModal }: FooterProps): React.JSX.
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-500">
           <p>© {new Date().getFullYear()} NELO Marketplace. All rights reserved.</p>
-          <div className="flex items-center gap-1">
-            <span>Designed for Mr Prime &amp; Salton Business Solutions</span>
-          </div>
         </div>
 
       </div>

@@ -10,7 +10,7 @@ import { ShieldCheck, Lock, Smartphone, RefreshCw, UserCheck } from 'lucide-reac
 export default function SecurityTrust(): React.JSX.Element {
   return (
     <section id="security" className="py-20 bg-slate-50 border-y border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12">
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           

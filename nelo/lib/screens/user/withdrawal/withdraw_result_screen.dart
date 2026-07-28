@@ -1,28 +1,42 @@
-import 'package:nelo/models/bank_account.dart';
+import 'package:nelo/models/wallet.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
-/// Confirmation and receipt in one screen.
+/// What actually happened, and the receipt.
 ///
-/// The old flow had a status screen and then a separate 13-field receipt
-/// screen built around sender/recipient pairs. A payout to your own account
-/// has four facts worth keeping, so they live here.
+/// This screen used to show a green tick and "Withdrawal sent" whatever came
+/// back. It does not any more: above the auto-approve threshold a payout waits
+/// for a person to look at it, and telling somebody their money is on its way
+/// when nobody has started sending it is the kind of small lie that costs a
+/// support call and a lot of trust.
 class WithdrawResultScreen extends StatelessWidget {
-  final double amount;
-  final BankAccount account;
-  final String reference;
-
   const WithdrawResultScreen({
     super.key,
-    required this.amount,
+    required this.payout,
     required this.account,
-    required this.reference,
   });
+
+  final PayoutRequest payout;
+  final PayoutAccount account;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final now = DateTime.now();
+
+    final (title, body) = payout.underReview
+        ? (
+            'Withdrawal received',
+            '${payout.amount.format()} is being checked before it is sent to '
+                '${account.bankName} ${account.maskedNumber}. Larger '
+                'withdrawals get a second look — you will be told as soon as '
+                'it goes.',
+          )
+        : (
+            'Withdrawal sent',
+            '${payout.amount.format()} is on its way to ${account.bankName} '
+                '${account.maskedNumber}.',
+          );
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -35,18 +49,19 @@ class WithdrawResultScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     const SizedBox(height: 48),
-                    const _SuccessCheck(),
+                    if (payout.underReview)
+                      const _UnderReviewMark()
+                    else
+                      const _SuccessCheck(),
                     const SizedBox(height: 24),
                     Text(
-                      'Withdrawal sent',
+                      title,
                       style: textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${NumberFormat.currency(symbol: '₦', decimalDigits: 2).format(amount)} '
-                      'is on its way to ${account.bankName} '
-                      '${account.maskedNumber}.',
+                      body,
                       textAlign: TextAlign.center,
                       style: textTheme.bodyLarge?.copyWith(
                         color:
@@ -60,25 +75,38 @@ class WithdrawResultScreen extends StatelessWidget {
                         color: theme.colorScheme.surface,
                         borderRadius:
                             BorderRadius.circular(kDefaultBorderRadius),
-                        border: Border.all(
-                            color: theme.colorScheme.outlineVariant),
+                        border:
+                            Border.all(color: theme.colorScheme.outlineVariant),
                       ),
                       child: Column(
                         children: [
-                          _row(context, 'Amount',
-                              NumberFormat.currency(symbol: '₦', decimalDigits: 2)
-                                  .format(amount)),
+                          _Row(
+                            label: 'Amount',
+                            value: payout.amount.format(),
+                          ),
                           const Divider(height: 24),
-                          _row(context, 'To', account.accountName),
+                          _Row(label: 'To', value: account.accountName),
                           const Divider(height: 24),
-                          _row(context, 'Account',
-                              '${account.bankName} ${account.maskedNumber}'),
+                          _Row(
+                            label: 'Account',
+                            value:
+                                '${account.bankName} ${account.maskedNumber}',
+                          ),
                           const Divider(height: 24),
-                          _row(context, 'Date',
-                              DateFormat('d MMM yyyy, h:mm a').format(now)),
+                          _Row(
+                            label: 'Date',
+                            value:
+                                DateFormat('d MMM yyyy, h:mm a').format(now),
+                          ),
                           const Divider(height: 24),
-                          _row(context, 'Reference', reference,
-                              copyable: true),
+                          // The server's own reference. Support can find the
+                          // payout from this; a locally generated string
+                          // could not be looked up anywhere.
+                          _Row(
+                            label: 'Reference',
+                            value: payout.reference,
+                            copyable: true,
+                          ),
                         ],
                       ),
                     ),
@@ -86,15 +114,22 @@ class WithdrawResultScreen extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline,
-                            size: 15,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.5)),
+                        Icon(
+                          Icons.info_outline,
+                          size: 15,
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.5),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Banks occasionally take longer. If it has not '
-                            'arrived in an hour, quote the reference to support.',
+                            payout.underReview
+                                ? 'Checks are usually done the same working '
+                                    'day. Quote the reference if you need to '
+                                    'ask about it.'
+                                : 'Banks occasionally take longer. If it has '
+                                    'not arrived in an hour, quote the '
+                                    'reference to support.',
                             style: textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface
                                   .withValues(alpha: 0.5),
@@ -120,9 +155,21 @@ class WithdrawResultScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _row(BuildContext context, String label, String value,
-      {bool copyable = false}) {
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.label,
+    required this.value,
+    this.copyable = false,
+  });
+
+  final String label;
+  final String value;
+  final bool copyable;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Row(
@@ -157,8 +204,11 @@ class WithdrawResultScreen extends StatelessWidget {
                       type: ToastType.success,
                     );
                   },
-                  child: const Icon(Icons.copy_rounded,
-                      size: 15, color: kPrimaryColor),
+                  child: const Icon(
+                    Icons.copy_rounded,
+                    size: 15,
+                    color: kPrimaryColor,
+                  ),
                 ),
               ],
             ],
@@ -191,6 +241,33 @@ class _SuccessCheck extends StatelessWidget {
         repeat: false,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => const _DrawnCheck(),
+      ),
+    );
+  }
+}
+
+/// Deliberately not a tick.
+///
+/// Nothing has been sent yet, and the mark has to say so at a glance — this is
+/// the one place where a satisfying green check would be actively misleading.
+class _UnderReviewMark extends StatelessWidget {
+  const _UnderReviewMark();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        Icons.hourglass_bottom_rounded,
+        color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+        size: 44,
       ),
     );
   }

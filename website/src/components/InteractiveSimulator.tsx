@@ -34,7 +34,7 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
 
   return (
     <section id="simulator" className="py-24 bg-slate-100 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12">
         
         {/* Header Title */}
         <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">

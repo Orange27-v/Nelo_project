@@ -5,6 +5,7 @@ import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/data/repositories/onboarding_repository.dart';
 import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/data/repositories/sync_repository.dart';
+import 'package:nelo/data/repositories/wallet_repository.dart';
 import 'package:nelo/data/token_store.dart';
 import 'package:nelo/logic/blocs/app/app_bloc.dart';
 import 'package:nelo/logic/blocs/app/app_event.dart';
@@ -20,8 +21,8 @@ import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
 import 'package:nelo/logic/blocs/sync/sync_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_event.dart';
+import 'package:nelo/logic/blocs/wallet/business_wallet_bloc.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
-import 'package:nelo/logic/blocs/wallet/wallet_event.dart';
 import 'package:nelo/screens/auth/business/business_auth_flow.dart';
 import 'package:nelo/screens/auth/user/user_auth_flow.dart';
 import 'package:nelo/screens/business/business_dashboard.dart';
@@ -62,6 +63,7 @@ class _NeloAppState extends State<NeloApp> {
   /// Injected rather than reached for statically so a test can prove the sync
   /// flow without a real phone attached.
   final DeviceContacts _contacts = const FlutterDeviceContacts();
+  late final WalletRepository _wallets = WalletRepository(api: _api);
   late final AppBloc _appBloc = AppBloc(sessions: _sessions)
     ..add(const AppStarted());
 
@@ -82,6 +84,7 @@ class _NeloAppState extends State<NeloApp> {
         RepositoryProvider.value(value: _business),
         RepositoryProvider.value(value: _discovery),
         RepositoryProvider.value(value: _syncs),
+        RepositoryProvider.value(value: _wallets),
         RepositoryProvider<DeviceContacts>.value(value: _contacts),
       ],
       child: MultiBlocProvider(
@@ -105,13 +108,15 @@ class _NeloAppState extends State<NeloApp> {
           BlocProvider(
             create: (_) => SyncBloc(syncs: _syncs, contacts: _contacts),
           ),
-          // The sweep runs at launch as well as on resume: a wallet loaded on a
-          // device that has been shut for a week must not show week-old rewards
-          // still sitting in pending.
           BlocProvider(
-            create: (_) => WalletBloc()
-              ..add(LoadWallet())
-              ..add(const ClearanceChecked()),
+            create: (_) => WalletBloc(wallet: _wallets)
+              ..add(const WalletRequested()),
+          ),
+          // The merchant's wallet is a different account with opposite rules
+          // — money in by top-up, out by sync, never paid back — so it gets
+          // its own bloc rather than sharing the customer's.
+          BlocProvider(
+            create: (_) => BusinessWalletBloc(business: _business),
           ),
           BlocProvider(create: (_) => UserBloc()..add(LoadUserProfile())),
           BlocProvider(
@@ -136,8 +141,8 @@ class _NeloAppState extends State<NeloApp> {
 /// its own steps, so a change to the customer funnel cannot reach the
 /// business funnel or vice versa.
 ///
-/// It also owns the clearance sweep, because it is the one widget that
-/// outlives every screen a reward could be earned or lost on.
+/// It also owns the wallet refresh on resume, because it is the one widget
+/// that outlives every screen a reward could be earned or lost on.
 class _AppRouter extends StatefulWidget {
   const _AppRouter();
 
@@ -158,13 +163,14 @@ class _AppRouterState extends State<_AppRouter> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Rewards mature against the wall clock, so a window can close while the
-  /// app is backgrounded. Sweeping on resume is what stops a customer opening
-  /// the wallet to money that should already have cleared.
+  /// Rewards mature against the server's clock, and its sweep runs on a
+  /// schedule — never against this device's clock, which somebody can move.
+  /// Refetching on resume is what stops a customer opening the wallet to money
+  /// that cleared while the phone was in a pocket.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      context.read<WalletBloc>().add(const ClearanceChecked());
+      context.read<WalletBloc>().add(const WalletRequested(silent: true));
     }
   }
 

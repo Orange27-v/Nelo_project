@@ -1,23 +1,98 @@
 'use client';
 
-import React from 'react';
-import { ArrowRight, ShieldCheck, Wallet, Sparkles, TrendingUp, CheckCircle2, Star } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { ArrowRight, ShieldCheck, Wallet, Sparkles, TrendingUp, CheckCircle2, Star, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface HeroSectionProps {
   activeMode: 'customer' | 'business';
   onOpenDownloadModal: () => void;
 }
 
+interface HeroSlide {
+  id: number;
+  imageUrl: string;
+  merchantName: string;
+  category: string;
+  rewardTag: string;
+  userName: string;
+  avatarText: string;
+  badgeBg: string;
+}
+
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: 1,
+    imageUrl: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&w=1200&q=80',
+    merchantName: 'Kemi Market Enterprises',
+    category: 'Market Trading & Retail',
+    rewardTag: '+₦25 Rewards',
+    userName: 'Kemi A. (African Female Market Trader)',
+    avatarText: 'KM',
+    badgeBg: 'bg-emerald-600',
+  },
+  {
+    id: 2,
+    imageUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1200&q=80',
+    merchantName: 'Amina Fashion Boutique',
+    category: 'Apparel & Fashion Trade',
+    rewardTag: '+₦25 Rewards',
+    userName: 'Amina K. (Verified Boutique Owner)',
+    avatarText: 'FK',
+    badgeBg: 'bg-amber-600',
+  },
+  {
+    id: 3,
+    imageUrl: 'https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=1200&q=80',
+    merchantName: 'Grace Food & Produce Trade',
+    category: 'Agricultural & Food Marketing',
+    rewardTag: '+₦25 Rewards',
+    userName: 'Grace N. (Trade & Supply Merchant)',
+    avatarText: 'GP',
+    badgeBg: 'bg-emerald-700',
+  },
+  {
+    id: 4,
+    imageUrl: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=1200&q=80',
+    merchantName: 'TechBite Electronics',
+    category: 'Gadgets & Mobility',
+    rewardTag: '+₦25 Rewards',
+    userName: 'Chidi O. (Tech Retailer)',
+    avatarText: 'TB',
+    badgeBg: 'bg-slate-900',
+  },
+];
+
 /**
  * HeroSection Component.
- * Framed strictly around permission-based relationships and retained connection rewards according to relationship_rules.md.
+ * Features responsive typography, permission-based copy, and an interactive image slider showcase featuring Black African entrepreneurs.
  */
 export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSectionProps): React.JSX.Element {
+  const [currentSlideIndex, setCurrentSlideIndex] = useState<number>(0);
+
+  // Auto-play slide carousel every 5 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handlePrevSlide = (): void => {
+    setCurrentSlideIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  };
+
+  const handleNextSlide = (): void => {
+    setCurrentSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+  };
+
+  const activeSlide = HERO_SLIDES[currentSlideIndex];
+
   return (
     <section className="lime-hero-bg pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
         
-        {/* Main Grid: Headline & Interactive Floating Preview */}
+        {/* Main Grid: Headline & Interactive Slider */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
           {/* Left Hero Column */}
@@ -99,70 +174,107 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
 
           </div>
 
-          {/* Right Hero Column: Floating Cards (Matching image mockup style) */}
+          {/* Right Hero Column: Interactive Image Carousel Slider Showcase */}
           <div className="lg:col-span-5 relative">
             <div className="relative mx-auto max-w-md lg:max-w-none">
               
               {/* Main Card Graphic Container */}
-              <div className="relative rounded-[15px] overflow-hidden shadow-2xl bg-white border border-slate-900/10 p-6 sm:p-8 animate-float">
+              <div className="relative rounded-[15px] overflow-hidden shadow-2xl bg-white border border-slate-900/10 p-5 sm:p-6 transition-all">
                 
                 {/* Floating Wallet Header */}
-                <div className="flex items-center justify-between pb-6 border-b border-slate-100">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-[15px] bg-emerald-500/10 flex items-center justify-center text-emerald-700">
-                      <Wallet className="w-6 h-6" />
+                    <div className="w-10 h-10 rounded-[15px] bg-emerald-500/10 flex items-center justify-center text-emerald-700">
+                      <Wallet className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                         {activeMode === 'customer' ? 'Wallet Balance' : 'Campaign Budget'}
                       </p>
-                      <p className="text-xl sm:text-2xl font-extrabold text-slate-950">
+                      <p className="text-lg sm:text-xl font-extrabold text-slate-950">
                         {activeMode === 'customer' ? '₦ 24,750.00' : '₦ 50,000.00'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 bg-lime-400 text-slate-950 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-full text-[9px] sm:text-xs font-extrabold whitespace-nowrap">
-                    <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  <div className="flex items-center gap-1 bg-lime-400 text-slate-950 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[9px] sm:text-xs font-extrabold whitespace-nowrap">
+                    <TrendingUp className="w-3 h-3 text-slate-950" />
                     <span>+₦25.00 / Connection</span>
                   </div>
                 </div>
 
-                {/* Simulated Connection Item */}
-                <div className="mt-6 space-y-4">
-                  <div className="p-4 rounded-[15px] bg-slate-50 border border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">
-                        FK
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900 text-sm">Fashion Hub Lagos</p>
-                        <p className="text-xs text-slate-500">Connected via Fashion Category</p>
-                      </div>
-                    </div>
-                    <span className="text-[10px] sm:text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-1 rounded-full border border-emerald-200">
-                      +₦25 Rewards
-                    </span>
+                {/* Real Photography Image Carousel Display */}
+                <div className="relative h-56 sm:h-64 rounded-[15px] overflow-hidden group border border-slate-200">
+                  <Image
+                    src={activeSlide.imageUrl}
+                    alt={activeSlide.merchantName}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 500px"
+                    className="object-cover transition-all duration-700 ease-out group-hover:scale-105"
+                    priority
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+
+                  {/* Top Category Badge */}
+                  <div className="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-lime-400 uppercase tracking-wider border border-white/10">
+                    {activeSlide.category}
                   </div>
 
-                  <div className="p-4 rounded-[15px] bg-slate-50 border border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-slate-900 text-lime-400 flex items-center justify-center font-bold text-sm">
-                        TB
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900 text-sm">TechBite Electronics</p>
-                        <p className="text-xs text-slate-500">Connected via Gadgets Category</p>
-                      </div>
+                  {/* Navigation Arrows */}
+                  <button
+                    type="button"
+                    onClick={handlePrevSlide}
+                    aria-label="Previous slide"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/60 backdrop-blur-md text-white flex items-center justify-center opacity-80 hover:opacity-100 transition"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleNextSlide}
+                    aria-label="Next slide"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/60 backdrop-blur-md text-white flex items-center justify-center opacity-80 hover:opacity-100 transition"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+
+                  {/* Bottom Image Caption Overlay */}
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
+                    <div>
+                      <p className="font-extrabold text-sm text-white drop-shadow">
+                        {activeSlide.merchantName}
+                      </p>
+                      <p className="text-[11px] text-slate-300 font-medium">
+                        {activeSlide.userName}
+                      </p>
                     </div>
-                    <span className="text-[10px] sm:text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-1 rounded-full border border-emerald-200">
-                      +₦25 Rewards
+
+                    <span className="text-[10px] font-extrabold text-lime-400 bg-slate-950/90 px-2.5 py-1 rounded-full border border-lime-400/30">
+                      {activeSlide.rewardTag}
                     </span>
                   </div>
                 </div>
 
+                {/* Slider Dots Indicator */}
+                <div className="mt-4 flex items-center justify-center gap-1.5">
+                  {HERO_SLIDES.map((slide, index) => (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => setCurrentSlideIndex(index)}
+                      aria-label={`Go to slide ${index + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        currentSlideIndex === index
+                          ? 'w-6 bg-slate-950'
+                          : 'w-1.5 bg-slate-300 hover:bg-slate-500'
+                      }`}
+                    />
+                  ))}
+                </div>
+
                 {/* Floating Member Tag Badge */}
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="flex -space-x-2">
                       <div className="w-7 h-7 rounded-full bg-emerald-500 border-2 border-white text-[10px] font-bold text-white flex items-center justify-center">

@@ -1,215 +1,168 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
-import 'package:nelo/config/constants.dart';
-import 'package:nelo/logic/blocs/wallet/wallet_event.dart';
-import 'package:nelo/logic/blocs/wallet/wallet_state.dart';
-import 'package:nelo/models/bank_account.dart';
-import 'package:nelo/models/pending_reward.dart';
+import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/repositories/wallet_repository.dart';
+import 'package:nelo/models/wallet.dart';
 
+import 'wallet_event.dart';
+import 'wallet_state.dart';
+
+export 'wallet_event.dart';
+export 'wallet_state.dart';
+
+/// The customer's wallet.
+///
+/// This used to simulate the whole thing on the device — rewards maturing
+/// against the phone's clock, a balance accumulated in Dart. None of that
+/// survives: the ledger is double-entry and lives on the server, the clearance
+/// sweep runs there, and every figure on screen is one the server computed.
+/// A second place that adds up money is a second place that can be wrong, and
+/// it would be the one the customer is looking at.
 class WalletBloc extends Bloc<WalletEvent, WalletState> {
-  WalletBloc() : super(const WalletState()) {
-    on<LoadWallet>(_onLoadWallet);
-    on<AddTransaction>(_onAddTransaction);
-    on<SyncConfirmed>(_onSyncConfirmed);
-    on<ConnectionBroken>(_onConnectionBroken);
-    on<ClearanceChecked>(_onClearanceChecked);
-    on<PayoutAccountChanged>(_onPayoutAccountChanged);
-    on<WithdrawalRequested>(_onWithdrawalRequested);
-  }
-
-  void _onLoadWallet(LoadWallet event, Emitter<WalletState> emit) {
-    emit(state.copyWith(status: WalletStatus.loading));
-
-    final now = DateTime.now();
-
-    final List<Map<String, dynamic>> transactions = List.generate(12, (index) {
-      final date = now.subtract(Duration(days: index, hours: index * 3));
-
-      final isEarning = index % 3 != 1;
-
-      return {
-        'title': isEarning ? 'Reward cleared' : 'Withdrawal',
-        'description': isEarning
-            ? 'Connection with ${_businessNames[index % _businessNames.length]} held'
-            : 'Payout to your bank account',
-        'amount': isEarning ? kSyncRewardAmount : (index + 1) * 500.0,
-        'date': DateFormat('yyyy-MM-dd').format(date),
-        'time': DateFormat('hh:mm a').format(date),
-        'isCredit': isEarning,
-        'icon': isEarning ? Icons.sync : Icons.arrow_upward,
-      };
-    });
-
-    // Staggered across the window so the demo wallet shows rewards at
-    // different distances from clearing rather than one uniform blob.
-    final rewards = List.generate(8, (index) {
-      return PendingReward(
-        id: 'seed-$index',
-        businessId: 'biz-${index % _businessNames.length}',
-        businessName: _businessNames[index % _businessNames.length],
-        syncedAt: now.subtract(Duration(hours: index * 14)),
-      );
-    });
-
-    emit(state.copyWith(
-      status: WalletStatus.success,
-      availableBalance: 18450.00,
-      rewards: rewards,
-      transactions: transactions,
-    ));
-  }
-
-  static const _businessNames = [
-    'Emeka Fashions',
-    'Anna\'s Bakery',
-    'Tech Hub',
-    'Pet Haven',
-  ];
-
-  /// Opens a reward on a newly verified connection.
-  ///
-  /// One reward per business, ever. Without that a customer could sync,
-  /// unsync and re-sync the same business indefinitely, which is exactly the
-  /// farming behaviour the clearance window exists to stop.
-  void _onSyncConfirmed(SyncConfirmed event, Emitter<WalletState> emit) {
-    final alreadyRewarded =
-        state.rewards.any((reward) => reward.businessId == event.businessId);
-    if (alreadyRewarded) return;
-
-    final reward = PendingReward(
-      id: '${event.businessId}-${event.syncedAt.microsecondsSinceEpoch}',
-      businessId: event.businessId,
-      businessName: event.businessName,
-      syncedAt: event.syncedAt,
+  WalletBloc({required WalletRepository wallet})
+      : _wallet = wallet,
+        super(const WalletState()) {
+    on<WalletRequested>(_onRequested);
+    on<TransactionsRequested>(_onTransactions);
+    on<BankAccountAdded>(_onBankAccountAdded);
+    on<WithdrawalRequested>(_onWithdrawal);
+    on<WalletMessageCleared>(
+      (_, emit) => emit(state.copyWith(outcome: WithdrawalOutcome.none)),
     );
-
-    emit(state.copyWith(rewards: [...state.rewards, reward]));
   }
 
-  /// Resolves a broken connection.
-  ///
-  /// Only pending rewards are touched. A reward that has already cleared is
-  /// money the customer has been told is theirs, so it stays theirs — the
-  /// window is the enforcement point, not a rolling right to claw back.
-  void _onConnectionBroken(ConnectionBroken event, Emitter<WalletState> emit) {
-    if (!event.reason.forfeitsReward) return;
+  final WalletRepository _wallet;
 
-    var changed = false;
-    final updated = state.rewards.map((reward) {
-      if (reward.businessId != event.businessId || !reward.isPending) {
-        return reward;
-      }
-      changed = true;
-      return reward.asForfeited(event.reason);
-    }).toList();
+  Future<void> _onRequested(
+    WalletRequested event,
+    Emitter<WalletState> emit,
+  ) async {
+    if (!event.silent) emit(state.copyWith(status: WalletStatus.loading));
 
-    if (!changed) return;
-    emit(state.copyWith(rewards: updated));
-  }
+    try {
+      // One pass rather than four sequential round trips: the screen shows all
+      // of it at once, and a balance that arrives seconds before its own
+      // statement reads as a glitch.
+      final results = await Future.wait([
+        _wallet.summary(),
+        _wallet.pending(),
+        _wallet.transactions(),
+        _wallet.bankAccounts(),
+      ]);
 
-  /// Sweeps rewards whose window has closed with the connection intact.
-  ///
-  /// Anything still pending here survived the window by definition —
-  /// breaks are recorded as they happen, not reconstructed at sweep time.
-  void _onClearanceChecked(ClearanceChecked event, Emitter<WalletState> emit) {
-    final now = event.now ?? DateTime.now();
-
-    final matured =
-        state.rewards.where((reward) => reward.hasMatured(now)).toList();
-    if (matured.isEmpty) return;
-
-    final credited =
-        matured.fold(0.0, (sum, reward) => sum + reward.amount);
-
-    final updated = state.rewards
-        .map((reward) => reward.hasMatured(now) ? reward.asCleared() : reward)
-        .toList();
-
-    final receipts = matured.map((reward) {
-      return {
-        'title': 'Reward cleared',
-        'description': 'Connection with ${reward.businessName} held',
-        'amount': reward.amount,
-        'date': DateFormat('yyyy-MM-dd').format(now),
-        'time': DateFormat('hh:mm a').format(now),
-        'isCredit': true,
-        'icon': Icons.sync,
-      };
-    }).toList();
-
-    emit(state.copyWith(
-      rewards: updated,
-      availableBalance: state.availableBalance + credited,
-      transactions: [...receipts, ...state.transactions],
-    ));
-  }
-
-  void _onAddTransaction(AddTransaction event, Emitter<WalletState> emit) {
-    final updated = List<Map<String, dynamic>>.from(state.transactions)
-      ..insert(0, event.transaction);
-
-    final amount = event.transaction['amount'] as double;
-    final isCredit = event.transaction['isCredit'] as bool;
-
-    emit(state.copyWith(
-      transactions: updated,
-      availableBalance: isCredit
-          ? state.availableBalance + amount
-          : state.availableBalance - amount,
-    ));
-  }
-
-  void _onPayoutAccountChanged(
-      PayoutAccountChanged event, Emitter<WalletState> emit) {
-    emit(state.copyWith(payoutAccount: event.account));
-  }
-
-  /// Debits the available balance and records the payout.
-  ///
-  /// Rejects anything outside the limits rather than trusting the caller —
-  /// pending earnings are never spendable, and the per-transaction cap holds
-  /// even if the screen is bypassed.
-  void _onWithdrawalRequested(
-      WithdrawalRequested event, Emitter<WalletState> emit) {
-    final amount = event.amount;
-
-    if (amount < kMinWithdrawal ||
-        amount > kMaxWithdrawal ||
-        amount > state.availableBalance) {
       emit(state.copyWith(
-        status: WalletStatus.failure,
-        error: 'Withdrawal amount is outside the allowed limits.',
+        status: WalletStatus.ready,
+        summary: results[0] as WalletSummary,
+        pending: results[1] as List<PendingReward>,
+        transactions: results[2] as List<LedgerTransaction>,
+        accounts: results[3] as List<PayoutAccount>,
       ));
-      return;
+    } on ApiException catch (error) {
+      emit(state.copyWith(
+        // A failed refresh keeps the last known figures on screen. A first
+        // load with nothing to keep is the only one that gets an error page —
+        // a blank balance is more alarming than a stale one.
+        status: state.hasLoaded ? WalletStatus.ready : WalletStatus.failed,
+        message: error.message,
+      ));
     }
-
-    final now = DateTime.now();
-    final transaction = {
-      'title': 'Withdrawal',
-      'description': state.payoutAccount == null
-          ? 'Payout to your bank account'
-          : 'Payout to ${state.payoutAccount!.bankName}',
-      'amount': amount,
-      'date': DateFormat('yyyy-MM-dd').format(now),
-      'time': DateFormat('hh:mm a').format(now),
-      'isCredit': false,
-      'icon': Icons.arrow_upward,
-      'reference': event.reference,
-    };
-
-    emit(state.copyWith(
-      status: WalletStatus.success,
-      availableBalance: state.availableBalance - amount,
-      transactions: [transaction, ...state.transactions],
-      error: null,
-    ));
   }
-}
 
-/// Convenience for seeding a demo payout account.
-const BankAccount kDemoPayoutAccount = BankAccount(
-  accountName: 'Chinedu Okeke',
-  accountNumber: '0123456789',
-  bankName: 'GTBank',
-);
+  Future<void> _onTransactions(
+    TransactionsRequested event,
+    Emitter<WalletState> emit,
+  ) async {
+    try {
+      final page = await _wallet.transactions(page: event.page);
+
+      emit(state.copyWith(
+        transactions:
+            event.page == 1 ? page : [...state.transactions, ...page],
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(message: error.message));
+    }
+  }
+
+  Future<void> _onBankAccountAdded(
+    BankAccountAdded event,
+    Emitter<WalletState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+
+    try {
+      await _wallet.addBankAccount(
+        accountNumber: event.accountNumber,
+        bank: event.bank,
+      );
+
+      emit(state.copyWith(
+        isSubmitting: false,
+        accounts: await _wallet.bankAccounts(),
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(isSubmitting: false, message: _readable(error)));
+    }
+  }
+
+  Future<void> _onWithdrawal(
+    WithdrawalRequested event,
+    Emitter<WalletState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true, outcome: WithdrawalOutcome.none));
+
+    try {
+      final payout = await _wallet.withdraw(
+        amount: event.amount,
+        account: event.account,
+      );
+
+      emit(state.copyWith(
+        isSubmitting: false,
+        payout: payout,
+        outcome: payout.underReview
+            ? WithdrawalOutcome.underReview
+            : WithdrawalOutcome.accepted,
+      ));
+
+      // The balance moved the moment the server accepted, so the card behind
+      // the result screen must not still be showing the old figure.
+      add(const WalletRequested(silent: true));
+    } on ApiException catch (error) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        outcome: WithdrawalOutcome.rejected,
+        message: _readable(error),
+      ));
+    }
+  }
+
+  /// The server's refusal, in words a customer can act on.
+  ///
+  /// Every one of these is a real state the payout rules produce, and each
+  /// has a different next step — which is why they are not collapsed into
+  /// "could not withdraw".
+  String _readable(ApiException error) => switch (error) {
+        InsufficientFundsException(:final available, :final shortfall) =>
+          'You have ${available.format()} available — '
+              '${shortfall.format()} short.',
+        ConflictException(:final code, :final message) => switch (code) {
+            'below_minimum' => 'That is below the minimum withdrawal. $message',
+            'above_maximum' =>
+              'That is above the maximum for one withdrawal. $message',
+            'daily_limit_reached' =>
+              "You have reached today's withdrawal limit. $message",
+            'withdrawal_in_flight' =>
+              'You already have a withdrawal in progress. Wait for it to '
+                  'finish before starting another.',
+            'account_not_payable' =>
+              'That account is not ready yet. Remove it and add it again.',
+            'account_not_yours' => 'That account is not on your profile.',
+            _ => message,
+          },
+        UpstreamException() =>
+          'The bank could not be reached. Your money has not moved — try '
+              'again shortly.',
+        NetworkException() => 'No connection. Your money has not moved.',
+        _ => error.message,
+      };
+}

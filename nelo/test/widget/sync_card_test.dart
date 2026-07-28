@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nelo/config/constants.dart';
 import 'package:nelo/widgets/sync_card.dart';
 
 /// The sync card is shared by the customer and business Syncs screens, so

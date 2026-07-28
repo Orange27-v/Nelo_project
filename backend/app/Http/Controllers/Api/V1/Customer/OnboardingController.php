@@ -11,6 +11,7 @@ use App\Http\Requests\Onboarding\UpdateInterestsRequest;
 use App\Http\Requests\Onboarding\UpdateLocationRequest;
 use App\Http\Requests\Onboarding\UpdatePermissionsRequest;
 use App\Http\Requests\Onboarding\UpdateProfileRequest;
+use App\Http\Requests\Onboarding\UpdateSettingsRequest;
 use App\Http\Resources\SessionResource;
 use App\Models\Interest;
 use Illuminate\Http\JsonResponse;
@@ -83,6 +84,24 @@ final class OnboardingController extends Controller
      * to reach someone who physically cannot accept.
      */
     public function permissions(UpdatePermissionsRequest $request): JsonResponse
+    {
+        $request->user()->update($request->validated());
+
+        return $this->session($request);
+    }
+
+    /**
+     * The customer's own reach controls, from Settings.
+     *
+     * These are consent, not preferences. With `allow_syncing` off the account
+     * disappears from lead search entirely — see `User::isReachable()` — so
+     * turning it off is a withdrawal that takes effect for every business at
+     * once, and existing connections are left standing because breaking them
+     * would forfeit rewards the customer already earned.
+     *
+     * `pause_earnings` stops new rewards opening without unsyncing anyone.
+     */
+    public function settings(UpdateSettingsRequest $request): JsonResponse
     {
         $request->user()->update($request->validated());
 
