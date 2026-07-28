@@ -1,35 +1,55 @@
+import 'package:nelo/models/customer_home.dart';
 import 'package:nelo/screens/headers/headers.dart';
-import 'package:nelo/screens/user/syncs_screen/syncs_screen.dart';
 
-/// The Sync Requests list on the customer home screen.
+/// Recent activity on the customer home screen.
 ///
-/// A preview of the Requests Received tab, using the same [SyncCard] as the
-/// Syncs and Discover screens. Capped at [limit] with a View All through to
-/// the full screen.
+/// Reads as a story about connections rather than a ledger: "Emeka Fashions —
+/// 3 days left", "Anna's Bakery — cleared". The money's own record lives on
+/// the wallet screen, where a running balance is what somebody is looking for.
+///
+/// A forfeited entry is shown, not hidden. Losing a reward is the rule working
+/// as designed, and a customer who unsynced should be able to see what it
+/// cost — quietly discovering a gap later is worse.
 class ActivityFeed extends StatelessWidget {
-  /// How many requests to preview before View All.
-  final int limit;
+  const ActivityFeed({super.key, required this.entries, this.limit = 5});
 
-  const ActivityFeed({super.key, this.limit = 5});
+  final List<ActivityEntry> entries;
+
+  /// How many to preview.
+  final int limit;
 
   @override
   Widget build(BuildContext context) {
-    const requests = kSyncRequests;
-    final preview = requests.take(limit).toList();
+    final theme = Theme.of(context);
+    final preview = entries.take(limit).toList();
 
-    // No surrounding container: the sync cards are the cards. Wrapping them
-    // in a ContentCard would nest a card inside a card.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(context, requests.length),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Recent activity',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (entries.length > limit)
+              Text(
+                '${entries.length} total',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: 12),
-        if (requests.isEmpty)
+        if (preview.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 32.0),
             child: NotFoundWidget(
-              title: 'No Sync Requests',
-              message: 'You have no new sync requests at the moment.',
+              title: 'Nothing yet',
+              message: 'Sync with a business you like to start earning.',
             ),
           )
         else
@@ -38,121 +58,90 @@ class ActivityFeed extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
             itemCount: preview.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final request = preview[index];
-
-              return SyncCard(
-                sync: _asSyncData(request),
-                variant: SyncCardVariant.received,
-                onTap: () => AppBottomSheet.show(
-                  context: context,
-                  child: BusinessDetailsSheet(business: request),
-                ),
-                onAccept: () => _handleSync(context, request),
-                onDismiss: () => _handleDecline(context, request),
-              );
-            },
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) => _Entry(entry: preview[index]),
           ),
       ],
     );
   }
+}
 
-  Widget _buildHeader(BuildContext context, int count) {
+class _Entry extends StatelessWidget {
+  const _Entry({required this.entry});
+
+  final ActivityEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Sync Requests', style: theme.textTheme.titleMedium),
-            if (count > 0) ...[
-              const SizedBox(width: 4),
-              NotificationBadge(
-                count: count,
-                color: Colors.red,
-                textColor: Colors.white,
-              ),
-            ],
-          ],
+    final (icon, colour, caption) = switch (entry.status) {
+      'cleared' => (
+          Icons.check_circle_rounded,
+          kPrimaryColor,
+          'Cleared — it is yours',
         ),
-        if (count > 0)
-          TextButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SyncsScreen()),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+      'forfeited' => (
+          Icons.remove_circle_outline_rounded,
+          theme.colorScheme.error,
+          'Forfeited — the connection ended early',
+        ),
+      _ => (
+          Icons.hourglass_bottom_rounded,
+          theme.colorScheme.onSurface.withValues(alpha: 0.5),
+          entry.daysRemaining == 0
+              ? 'Clearing today'
+              : entry.daysRemaining == 1
+                  ? 'Clears tomorrow'
+                  : 'Clears in ${entry.daysRemaining} days',
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: colour, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'More',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w700,
+                  entry.business,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  caption,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Icon(Icons.arrow_forward_ios, size: 12),
               ],
             ),
           ),
-      ],
-    );
-  }
-
-  /// The request dataset stores a street `address`, and its `status` field is
-  /// a list of stories rather than a badge label. Map one across and drop the
-  /// other so the card renders correctly.
-  Map<String, dynamic> _asSyncData(Map<String, dynamic> business) {
-    return {
-      ...business,
-      'location': business['address'] ?? business['location'] ?? '',
-      'status': null,
-    };
-  }
-
-  Future<void> _handleSync(
-      BuildContext context, Map<String, dynamic> business) async {
-    final navigator = Navigator.of(context);
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const LoadingModal(
-        title: 'Syncing business',
-        message: 'Please wait...',
-      ),
-    );
-
-    await Future.delayed(const Duration(seconds: 2));
-    navigator.pop();
-
-    if (!context.mounted) return;
-    AppToast.show(
-      context,
-      message: '${business['name']} synced successfully',
-      type: ToastType.success,
-    );
-  }
-
-  void _handleDecline(BuildContext context, Map<String, dynamic> business) {
-    AppBottomSheet.show(
-      context: context,
-      child: ConfirmationSheet(
-        title: 'Decline Request',
-        message: 'Are you sure you want to decline this sync request from '
-            '${business['name']}?',
-        confirmButtonText: 'Yes, Decline',
-        onConfirm: () {
-          AppToast.show(
-            context,
-            message: 'Request declined',
-            type: ToastType.info,
-          );
-        },
+          Text(
+            entry.amount.format(),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              // Struck through rather than removed: it is what the rule cost,
+              // and it should stay legible.
+              decoration: entry.isForfeited ? TextDecoration.lineThrough : null,
+              color: entry.isCleared
+                  ? kPrimaryColor
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
       ),
     );
   }

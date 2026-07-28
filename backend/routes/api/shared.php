@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Customer\OnboardingController;
 use App\Http\Controllers\Api\V1\Shared\AuthController;
 use App\Http\Controllers\Api\V1\Shared\BusinessProfileController;
 use App\Http\Controllers\Api\V1\Shared\InterestController;
@@ -48,6 +49,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
     // Attaching a business profile is done with a CUSTOMER token — the
     // business token cannot exist until the profile does.
     Route::post('business-profile', [BusinessProfileController::class, 'store']);
+
+    /*
+     * Device permissions. Account-level, not profile-level: a merchant needs
+     * the contacts permission to save a customer's number just as much as a
+     * customer needs it to save theirs, and the merchant funnel reaches this
+     * step already holding a business token.
+     */
+    Route::put('me/permissions', [OnboardingController::class, 'permissions']);
 
     // NDPA rights, exercised by the data subject themselves rather than only
     // through support: see what is held, and ask to be erased.

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Interest;
+use Database\Seeders\InterestSeeder;
 
 /**
  * The catalogue the app used to compile in and now fetches.
@@ -60,7 +61,7 @@ it('hides a retired category', function () {
 });
 
 it('carries every category the seeder ships', function () {
-    $this->seed(Database\Seeders\InterestSeeder::class);
+    $this->seed(InterestSeeder::class);
 
     $this->getJson('/api/v1/interests')->assertJsonCount(210, 'data');
 });

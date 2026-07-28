@@ -1,63 +1,40 @@
 import 'dart:ui';
+
+import 'package:nelo/models/story.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/widgets/status_viewer.dart';
-import 'package:nelo/widgets/contact_sync_modal.dart';
 
+/// The story rail on the customer home screen.
+///
+/// One tile per business with something live. The stories arrive already
+/// filtered by the consent boundary — only businesses whose audience includes
+/// a category this customer chose — so a story is not a way around Discover.
+///
+/// Every URL here is signed and expires with its story, which is why nothing
+/// is cached to disk: a link kept from a story that has ended is worthless,
+/// and that is what makes a one-hour story genuinely one hour rather than one
+/// hour of being listed.
 class StatusList extends StatelessWidget {
-  const StatusList({Key? key}) : super(key: key);
+  const StatusList({super.key, required this.stories});
 
-  /// Check if a business has at least one valid image status
-  bool _hasValidImageStatus(Map<String, dynamic> business) {
-    try {
-      final statusData = business['status'];
-      if (statusData is! List || statusData.isEmpty) {
-        return false;
-      }
-
-      // Check if at least ONE status is a valid image
-      return statusData.any((status) {
-        if (status is! Map<String, dynamic>) return false;
-
-        final type = status['type'];
-        final url = status['url']?.toString() ?? '';
-
-        return type == 'image' && url.isNotEmpty;
-      });
-    } catch (e) {
-      debugPrint('Error checking valid status for business: $e');
-      return false;
-    }
-  }
-
-  /// Get the first valid image status URL for preview
-  String _getFirstValidImageUrl(Map<String, dynamic> business) {
-    try {
-      final statusData = business['status'];
-      if (statusData is! List) return '';
-
-      for (var status in statusData) {
-        if (status is Map<String, dynamic> &&
-            status['type'] == 'image' &&
-            status['url'] != null) {
-          return status['url'].toString();
-        }
-      }
-    } catch (e) {
-      debugPrint('Error getting first image URL: $e');
-    }
-    return '';
-  }
+  final List<Story> stories;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    // Filter businesses that have at least one valid image status
-    final businessesWithStatus =
-        kAllBusinesses.where((b) => _hasValidImageStatus(b)).toList();
+    // One entry per business: the rail shows who has something to say, and
+    // the viewer walks their stories in order.
+    final byBusiness = <int, List<Story>>{};
 
-    if (businessesWithStatus.isEmpty) {
+    for (final story in stories) {
+      byBusiness.putIfAbsent(story.businessId, () => []).add(story);
+    }
+
+    final businesses = byBusiness.values.toList(growable: false);
+
+    if (businesses.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -77,25 +54,21 @@ class StatusList extends StatelessWidget {
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: businessesWithStatus.length,
+        itemCount: businesses.length,
         itemBuilder: (context, index) {
-          final business = businessesWithStatus[index];
-          final statusImageUrl = _getFirstValidImageUrl(business);
-          final profileImageUrl = business['image']?.toString() ?? '';
-          final businessName = business['name']?.toString() ?? 'Unknown';
+          final group = businesses[index];
+          final cover = group.first;
 
           return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => StatusViewer(
-                    businessesWithStatus: businessesWithStatus,
-                    initialBusinessIndex: index,
-                  ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => StatusViewer(
+                  businesses: businesses,
+                  initialBusinessIndex: index,
                 ),
-              );
-            },
+              ),
+            ),
             child: Container(
               width: 110,
               margin: const EdgeInsets.symmetric(horizontal: 6),
@@ -104,63 +77,21 @@ class StatusList extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Background Image with error handling
-                    if (statusImageUrl.isNotEmpty)
-                      CachedNetworkImage(
-                        imageUrl: statusImageUrl,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => Container(
-                          color: colorScheme.surfaceContainerHighest,
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.5),
-                            ),
-                          ),
-                        ),
-                        errorWidget: (context, url, error) => Container(
-                          color: colorScheme.surfaceContainerHighest,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.broken_image_outlined,
-                                color: colorScheme.onSurfaceVariant
-                                    .withValues(alpha: 0.3),
-                                size: 40,
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      Container(
-                        color: colorScheme.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.image_not_supported,
-                          color: colorScheme.onSurfaceVariant
-                              .withValues(alpha: 0.3),
-                          size: 40,
-                        ),
-                      ),
+                    _Cover(story: cover),
 
-                    // Blur Effect
                     BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-                      child: Container(
-                        color: Colors.black.withValues(alpha: 0.1),
-                      ),
+                      child:
+                          Container(color: Colors.black.withValues(alpha: 0.1)),
                     ),
 
-                    // Gradient Overlay
                     Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
                             Colors.black.withValues(alpha: 0.6),
                             Colors.transparent,
-                            Colors.black.withValues(alpha: 0.6)
+                            Colors.black.withValues(alpha: 0.6),
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -169,7 +100,6 @@ class StatusList extends StatelessWidget {
                       ),
                     ),
 
-                    // Content
                     Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Column(
@@ -180,7 +110,6 @@ class StatusList extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Profile Picture with green border (indicating new status)
                               Container(
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
@@ -188,63 +117,41 @@ class StatusList extends StatelessWidget {
                                     color: colorScheme.primary,
                                     width: 2.5,
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: colorScheme.primary
-                                          .withValues(alpha: 0.3),
-                                      blurRadius: 8,
-                                      spreadRadius: 1,
-                                    ),
-                                  ],
                                 ),
                                 child: CircleAvatar(
                                   radius: 20,
                                   backgroundColor:
                                       colorScheme.surfaceContainerHighest,
-                                  backgroundImage: profileImageUrl.isNotEmpty
-                                      ? CachedNetworkImageProvider(
-                                          profileImageUrl)
-                                      : null,
-                                  onBackgroundImageError:
-                                      profileImageUrl.isNotEmpty
-                                          ? (exception, stackTrace) {
-                                              debugPrint(
-                                                  'Error loading profile image: $exception');
-                                            }
-                                          : null,
-                                  child: profileImageUrl.isEmpty
-                                      ? Icon(
-                                          Icons.business,
-                                          color: colorScheme.onSurfaceVariant
-                                              .withValues(alpha: 0.5),
-                                          size: 20,
-                                        )
-                                      : null,
+                                  child: Text(
+                                    _initials(cover.businessName),
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: colorScheme.onSurface,
+                                    ),
+                                  ),
                                 ),
                               ),
-
-                              // Quick Sync Button
-                              GestureDetector(
-                                onTap: () => ContactSyncModal.show(
-                                    context, business,
-                                    opensReward: true),
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
+                              if (group.length > 1)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.3),
-                                    shape: BoxShape.circle,
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Icon(
-                                    Icons.sync,
-                                    color: Colors.white,
-                                    size: 16,
+                                  child: Text(
+                                    '${group.length}',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
                             ],
                           ),
-
-                          // Business Name
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -255,7 +162,7 @@ class StatusList extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              businessName,
+                              cover.businessName,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: Colors.white,
                                 fontSize: 13,
@@ -275,6 +182,59 @@ class StatusList extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+
+    if (parts.isEmpty || parts.first.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+
+    return (parts.first.characters.first + parts[1].characters.first)
+        .toUpperCase();
+  }
+}
+
+/// The tile's background.
+///
+/// A video story shows its thumbnail; an image shows itself. Both URLs are
+/// short-lived, so a failure here is ordinary rather than exceptional — the
+/// signature simply aged out — and it falls back quietly.
+class _Cover extends StatelessWidget {
+  const _Cover({required this.story});
+
+  final Story story;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final url = story.isVideo ? story.thumbnailUrl : story.mediaUrl;
+
+    if (url == null || url.isEmpty) {
+      return Container(
+        color: colorScheme.surfaceContainerHighest,
+        child: Icon(
+          Icons.storefront_outlined,
+          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
+          size: 40,
+        ),
+      );
+    }
+
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      placeholder: (context, _) =>
+          Container(color: colorScheme.surfaceContainerHighest),
+      errorWidget: (context, _, __) => Container(
+        color: colorScheme.surfaceContainerHighest,
+        child: Icon(
+          Icons.broken_image_outlined,
+          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
+          size: 40,
+        ),
       ),
     );
   }

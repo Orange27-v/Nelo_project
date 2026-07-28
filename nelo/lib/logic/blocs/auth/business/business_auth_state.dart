@@ -49,6 +49,9 @@ enum BusinessAuthStage {
   authenticated,
 }
 
+/// What the funnel is doing right now.
+enum BusinessAuthStatus { idle, submitting, failure }
+
 class BusinessAuthState extends Equatable {
   final BusinessAuthStage stage;
 
@@ -87,6 +90,12 @@ class BusinessAuthState extends Equatable {
     this.termsAcceptedAt,
     this.contactPermissionGranted = false,
     this.notificationPermissionGranted = false,
+    this.status = BusinessAuthStatus.idle,
+    this.errorCode,
+    this.errorMessage,
+    this.fieldErrors = const {},
+    this.maskedPhone = '',
+    this.resendAvailableAt,
   });
 
   /// True while inside the registration funnel rather than login.
@@ -139,7 +148,42 @@ class BusinessAuthState extends Equatable {
         termsAcceptedAt,
         contactPermissionGranted,
         notificationPermissionGranted,
+        status,
+        errorCode,
+        errorMessage,
+        fieldErrors,
+        maskedPhone,
+        resendAvailableAt,
       ];
+
+  /// Whether a step is in flight, and whether the last one was refused.
+  final BusinessAuthStatus status;
+
+  /// The server's stable code. Screens branch on this, never on the message.
+  final String? errorCode;
+
+  /// The server's own wording, written for a merchant. Shown as-is.
+  final String? errorMessage;
+
+  final Map<String, List<String>> fieldErrors;
+
+  /// Masked by the server, for the OTP screen.
+  final String maskedPhone;
+
+  final DateTime? resendAvailableAt;
+
+  bool get isSubmitting => status == BusinessAuthStatus.submitting;
+
+  bool get hasError => status == BusinessAuthStatus.failure;
+
+  int resendCountdown([DateTime? now]) {
+    final at = resendAvailableAt;
+    if (at == null) return 0;
+
+    final left = at.difference(now ?? DateTime.now()).inSeconds;
+
+    return left > 0 ? left : 0;
+  }
 
   BusinessAuthState copyWith({
     BusinessAuthStage? stage,
@@ -156,6 +200,13 @@ class BusinessAuthState extends Equatable {
     DateTime? termsAcceptedAt,
     bool? contactPermissionGranted,
     bool? notificationPermissionGranted,
+    BusinessAuthStatus? status,
+    String? errorCode,
+    String? errorMessage,
+    Map<String, List<String>>? fieldErrors,
+    String? maskedPhone,
+    DateTime? resendAvailableAt,
+    bool clearError = false,
   }) {
     return BusinessAuthState(
       stage: stage ?? this.stage,
@@ -174,6 +225,12 @@ class BusinessAuthState extends Equatable {
           contactPermissionGranted ?? this.contactPermissionGranted,
       notificationPermissionGranted:
           notificationPermissionGranted ?? this.notificationPermissionGranted,
+      status: status ?? this.status,
+      errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      fieldErrors: clearError ? const {} : (fieldErrors ?? this.fieldErrors),
+      maskedPhone: maskedPhone ?? this.maskedPhone,
+      resendAvailableAt: resendAvailableAt ?? this.resendAvailableAt,
     );
   }
 }

@@ -1,7 +1,12 @@
+import 'package:nelo/models/business_card.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
 class DiscoverBusinesses extends StatefulWidget {
-  const DiscoverBusinesses({super.key});
+  /// Businesses whose audience includes a category this customer chose.
+  /// The server applies that boundary; nothing here can widen it.
+  final List<BusinessCard> businesses;
+
+  const DiscoverBusinesses({super.key, required this.businesses});
 
   @override
   State<DiscoverBusinesses> createState() => _DiscoverBusinessesState();
@@ -44,28 +49,8 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
     super.dispose();
   }
 
-  final businesses = [
-    {
-      'emoji': '👗',
-      'name': 'Emeka Fashion House',
-      'tagline': 'Get 20% Off on all African attire this week!',
-    },
-    {
-      'emoji': '🚚',
-      'name': 'D\'Fresh Logistics',
-      'tagline': 'Free delivery on orders above ₦5,000',
-    },
-    {
-      'emoji': '🍰',
-      'name': 'Anna\'s Bakery',
-      'tagline': 'Order 3 cakes and get 1 free cupcake box',
-    },
-    {
-      'emoji': '💻',
-      'name': 'Tech Hub Solutions',
-      'tagline': 'Get 15% discount on website development',
-    },
-  ];
+  /// The carousel's content, from the server.
+  List<BusinessCard> get businesses => widget.businesses;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +107,7 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
                       ),
                       child: Center(
                         child: Text(
-                          business['emoji'] as String,
+                          _emojiFor(business),
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontSize: 26,
                           ),
@@ -139,7 +124,7 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            business['name'] as String,
+                            business.name,
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
@@ -151,7 +136,7 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
                           const SizedBox(height: 3),
                           Flexible(
                             child: Text(
-                              business['tagline'] as String,
+                              business.tagline ?? business.category,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 10,
                                 color: colorScheme.onSurface
@@ -190,7 +175,7 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
                         AppToast.show(
                           context,
                           message:
-                              'Syncing with ${business['name']} successfully!',
+                              'Syncing with ${business.name} successfully!',
                           type: ToastType.success,
                           duration: const Duration(seconds: 2),
                         );
@@ -219,5 +204,27 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
         ),
       ],
     );
+  }
+
+  /// A glyph for the carousel, derived from the category.
+  ///
+  /// The API sends words, not emoji. Deriving beats shipping a name-keyed
+  /// table: a category this build has never seen still renders.
+  String _emojiFor(BusinessCard business) {
+    final category = business.category.toLowerCase();
+
+    return switch (category) {
+      _ when category.contains('fashion') || category.contains('apparel') => '👗',
+      _ when category.contains('food') || category.contains('restaurant') => '🍲',
+      _ when category.contains('logistic') || category.contains('transport') => '🚚',
+      _ when category.contains('electronic') || category.contains('gadget') => '📱',
+      _ when category.contains('beauty') || category.contains('cosmetic') => '💄',
+      _ when category.contains('health') || category.contains('pharmac') => '💊',
+      _ when category.contains('shoe') || category.contains('footwear') => '👟',
+      _ when category.contains('jewel') => '💍',
+      _ when category.contains('tech') || category.contains('software') => '💻',
+      _ when category.contains('home') || category.contains('furniture') => '🏠',
+      _ => '🏪',
+    };
   }
 }

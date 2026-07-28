@@ -71,6 +71,10 @@ class OnboardingRepository {
 
   /// Reports what the OS actually granted.
   ///
+  /// On the shared routes, not the customer ones: permissions belong to the
+  /// account and the device, and the merchant funnel reaches this step already
+  /// holding a business token.
+  ///
   /// `contactPermission` is load-bearing rather than informational — without it
   /// the device cannot write the contact that completes a sync, and the server
   /// holds the account out of every lead search so no merchant pays to reach
@@ -79,7 +83,7 @@ class OnboardingRepository {
     bool? contacts,
     bool? notifications,
   }) async =>
-      Session.fromJson(await _api.put('/customer/permissions', body: {
+      Session.fromJson(await _api.put('/me/permissions', body: {
         if (contacts != null) 'contact_permission': contacts,
         if (notifications != null) 'notification_permission': notifications,
       }));

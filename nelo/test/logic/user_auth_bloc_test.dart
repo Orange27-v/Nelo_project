@@ -23,8 +23,23 @@ void main() {
   UserAuthBloc build() =>
       UserAuthBloc(sessions: sessions, onboarding: onboarding);
 
-  Future<UserAuthState> next(UserAuthBloc bloc, UserAuthEvent event) {
-    final settled = bloc.stream.firstWhere((s) => !s.isSubmitting);
+  /// Lets already-queued events drain, so the next assertion is about the
+  /// event it names rather than one still in flight behind it.
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 10));
+
+  /// Dispatches [event] and returns the state it settles on.
+  ///
+  /// Skips the state the bloc was already in. Matching on "not submitting"
+  /// alone would catch the state from *before* the event — the setup event's
+  /// own emission — and leave every assertion one step behind.
+  Future<UserAuthState> next(UserAuthBloc bloc, UserAuthEvent event) async {
+    await settle();
+
+    final before = bloc.state;
+    final settled =
+        bloc.stream.firstWhere((s) => !s.isSubmitting && s != before);
+
     bloc.add(event);
 
     return settled;

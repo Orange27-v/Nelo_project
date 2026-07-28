@@ -73,6 +73,10 @@ final class OnboardingController extends Controller
     /**
      * Device permissions, reported by the app after the OS prompt.
      *
+     * Served from the SHARED routes rather than the customer group: these are
+     * properties of the account and the device, and the merchant funnel
+     * reaches this step already holding a business token.
+     *
      * `contact_permission` is load-bearing rather than informational: without
      * it the device cannot write the contact that completes a sync, so the
      * account is held out of lead search entirely. A business must never pay

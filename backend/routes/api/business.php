@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Business\LeadController;
+use App\Http\Controllers\Api\V1\Business\ProfileController;
 use App\Http\Controllers\Api\V1\Business\StoryController;
 use App\Http\Controllers\Api\V1\Business\SyncController;
 use App\Http\Controllers\Api\V1\Business\WalletController;
@@ -57,4 +58,10 @@ Route::middleware(['auth:sanctum', 'profile:business'])
         Route::post('stories/upload-intent', [StoryController::class, 'uploadIntent']);
         Route::post('stories/image', [StoryController::class, 'uploadImage']);
         Route::delete('stories/{story}', [StoryController::class, 'destroy']);
+
+        // --- Profile ---------------------------------------------------------
+        // The verification tier is NOT here: it is a commercial lever, granted
+        // from the admin panel only.
+        Route::put('profile', [ProfileController::class, 'update']);
+        Route::put('audience', [ProfileController::class, 'updateAudience']);
     });

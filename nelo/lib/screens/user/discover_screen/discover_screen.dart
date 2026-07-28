@@ -1,3 +1,6 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/logic/blocs/home/home_bloc.dart';
+import 'package:nelo/models/business_card.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/widgets/discover_app_bar.dart';
 import 'package:nelo/screens/user/widgets/status_list.dart';
@@ -17,10 +20,15 @@ class DiscoverScreen extends StatefulWidget {
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
-  final List<Map<String, dynamic>> _allBusinesses = kAllBusinesses;
+  // TODO(phase-5): the Requests tab still runs on seeded data. It moves to
+  // GET /customer/syncs/requests with the rest of the sync lifecycle.
   final List<Map<String, dynamic>> _syncRequests = kSyncRequests;
 
-  List<Map<String, dynamic>> _filteredBusinesses = [];
+  /// Search is applied on top of what the server returned. The server has
+  /// already applied the consent boundary — only businesses whose audience
+  /// includes a category this customer chose — and typing cannot widen that.
+  String _query = '';
+
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
   late PageController _pageController;
@@ -30,9 +38,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   void initState() {
     super.initState();
-    _filteredBusinesses = _allBusinesses;
     _pageController = PageController(initialPage: 0);
     _searchController.addListener(_filterBusinesses);
+
+    // Discover and the story rail come from the same load as the home screen.
+    context.read<HomeBloc>().add(const HomeRequested(silent: true));
   }
 
   @override
@@ -43,14 +53,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   void _filterBusinesses() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      _filteredBusinesses = _allBusinesses.where((business) {
-        return business['name'].toLowerCase().contains(query) ||
-            business['category'].toLowerCase().contains(query);
-      }).toList();
-    });
+    setState(() => _query = _searchController.text.toLowerCase());
   }
+
+  List<Map<String, dynamic>> _visible(List<BusinessCard> businesses) =>
+      businesses
+          .where((business) =>
+              _query.isEmpty ||
+              business.name.toLowerCase().contains(_query) ||
+              business.category.toLowerCase().contains(_query))
+          .map((business) => business.toCardData())
+          .toList(growable: false);
 
   void _toggleSearch() {
     setState(() {
@@ -110,7 +123,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const SizedBox(height: 180, child: StatusList()),
+          BlocBuilder<HomeBloc, HomeState>(
+            builder: (context, state) => SizedBox(
+                height: 180, child: StatusList(stories: state.stories)),
+          ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -135,19 +151,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               controller: _pageController,
               onPageChanged: (index) => setState(() => _currentIndex = index),
               children: [
-                _buildList(
-                  _filteredBusinesses,
-                  SyncCardVariant.discover,
-                  emptyTitle: 'No Businesses Found',
-                  emptyMessage:
-                      'Try a different search, or widen your interests.',
+                BlocBuilder<HomeBloc, HomeState>(
+                  builder: (context, state) => _buildList(
+                    _visible(state.discover),
+                    SyncCardVariant.discover,
+                    emptyTitle: 'No Businesses Found',
+                    emptyMessage:
+                        'Try a different search, or widen your interests.',
+                  ),
                 ),
                 _buildList(
                   _syncRequests,
                   SyncCardVariant.received,
                   emptyTitle: 'No Sync Requests',
-                  emptyMessage:
-                      'You have no new sync requests at the moment.',
+                  emptyMessage: 'You have no new sync requests at the moment.',
                 ),
               ],
             ),

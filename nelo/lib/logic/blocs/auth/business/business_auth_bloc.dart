@@ -1,6 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/repositories/onboarding_repository.dart';
+import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_state.dart';
+import 'package:nelo/models/session.dart';
 
 /// BUSINESS registration and login.
 ///
@@ -13,12 +17,25 @@ import 'package:nelo/logic/blocs/auth/business/business_auth_state.dart';
 ///            → trading LGA → target audience → merchant terms
 ///            → contacts → notifications → welcome            (9 steps)
 ///
-/// Nothing is persisted. State lives here for the lifetime of the app.
+/// The shape differs from the customer funnel in one important way. A customer
+/// writes each step as they go, because the account exists the moment the
+/// number is verified. A merchant's *profile* does not exist until it is
+/// created, and the server creates it in one call — so the middle of this
+/// funnel is collected locally and posted at the terms step, which is also
+/// where the merchant agrees to pay per sync. Nothing is charged before that,
+/// and abandoning halfway leaves a customer account with no business attached
+/// rather than a half-built merchant.
 class BusinessAuthBloc extends Bloc<BusinessAuthEvent, BusinessAuthState> {
-  BusinessAuthBloc() : super(const BusinessAuthState()) {
+  BusinessAuthBloc({
+    required SessionRepository sessions,
+    required OnboardingRepository onboarding,
+  })  : _sessions = sessions,
+        _onboarding = onboarding,
+        super(const BusinessAuthState()) {
     on<BusinessLoginRequested>(_onLoginRequested);
     on<BusinessRegistrationRequested>(_onRegistrationRequested);
     on<BusinessPhoneSubmitted>(_onPhoneSubmitted);
+    on<BusinessOtpResendRequested>(_onResendRequested);
     on<BusinessOtpVerified>(_onOtpVerified);
     on<BusinessOtpDismissed>(_onOtpDismissed);
     on<BusinessProfileSubmitted>(_onProfileSubmitted);
@@ -34,6 +51,11 @@ class BusinessAuthBloc extends Bloc<BusinessAuthEvent, BusinessAuthState> {
     on<BusinessAuthReset>(_onReset);
   }
 
+  final SessionRepository _sessions;
+  final OnboardingRepository _onboarding;
+
+  Session? get session => _sessions.current;
+
   void _onLoginRequested(
       BusinessLoginRequested event, Emitter<BusinessAuthState> emit) {
     emit(state.copyWith(stage: BusinessAuthStage.loginPhone));
@@ -44,22 +66,99 @@ class BusinessAuthBloc extends Bloc<BusinessAuthEvent, BusinessAuthState> {
     emit(state.copyWith(stage: BusinessAuthStage.signupPhone));
   }
 
-  void _onPhoneSubmitted(
-      BusinessPhoneSubmitted event, Emitter<BusinessAuthState> emit) {
-    final next = state.stage == BusinessAuthStage.loginPhone
-        ? BusinessAuthStage.loginOtp
-        : BusinessAuthStage.signupOtp;
+  Future<void> _onPhoneSubmitted(
+    BusinessPhoneSubmitted event,
+    Emitter<BusinessAuthState> emit,
+  ) async {
+    final isSignup = state.stage != BusinessAuthStage.loginPhone;
 
-    emit(state.copyWith(phone: event.phone, stage: next));
+    emit(state.copyWith(
+      phone: event.phone,
+      status: BusinessAuthStatus.submitting,
+      clearError: true,
+    ));
+
+    try {
+      final challenge = await _sessions.requestOtp(
+        phone: event.phone,
+        isSignup: isSignup,
+      );
+
+      emit(state.copyWith(
+        status: BusinessAuthStatus.idle,
+        maskedPhone: challenge.sentTo,
+        resendAvailableAt: DateTime.now().add(challenge.resendIn),
+        stage:
+            isSignup ? BusinessAuthStage.signupOtp : BusinessAuthStage.loginOtp,
+      ));
+    } on ApiException catch (e) {
+      emit(_failed(e));
+    }
   }
 
-  void _onOtpVerified(
-      BusinessOtpVerified event, Emitter<BusinessAuthState> emit) {
-    if (state.stage == BusinessAuthStage.loginOtp) {
-      emit(state.copyWith(stage: BusinessAuthStage.authenticated));
-      return;
+  Future<void> _onResendRequested(
+    BusinessOtpResendRequested event,
+    Emitter<BusinessAuthState> emit,
+  ) async {
+    if (state.resendCountdown() > 0) return;
+
+    emit(state.copyWith(
+      status: BusinessAuthStatus.submitting,
+      clearError: true,
+    ));
+
+    try {
+      final challenge = await _sessions.requestOtp(
+        phone: state.phone,
+        isSignup: state.stage == BusinessAuthStage.signupOtp,
+      );
+
+      emit(state.copyWith(
+        status: BusinessAuthStatus.idle,
+        maskedPhone: challenge.sentTo,
+        resendAvailableAt: DateTime.now().add(challenge.resendIn),
+      ));
+    } on RateLimitedException catch (e) {
+      emit(_failed(e).copyWith(
+        resendAvailableAt: DateTime.now().add(
+          e.retryAfter ?? const Duration(seconds: 60),
+        ),
+      ));
+    } on ApiException catch (e) {
+      emit(_failed(e));
     }
-    emit(state.copyWith(stage: BusinessAuthStage.businessProfile));
+  }
+
+  Future<void> _onOtpVerified(
+    BusinessOtpVerified event,
+    Emitter<BusinessAuthState> emit,
+  ) async {
+    emit(state.copyWith(
+      status: BusinessAuthStatus.submitting,
+      clearError: true,
+    ));
+
+    try {
+      final session = await _sessions.verifyOtp(
+        phone: state.phone,
+        code: event.code,
+        // Ask for a business token. The server downgrades to a customer one
+        // when there is no business profile yet, which is how registration
+        // continues into the funnel below.
+        profile: SessionProfile.business,
+      );
+
+      emit(state.copyWith(
+        status: BusinessAuthStatus.idle,
+        // A merchant who already has a profile is done; one who does not has a
+        // funnel to walk, whichever button they pressed.
+        stage: session.business != null
+            ? BusinessAuthStage.authenticated
+            : BusinessAuthStage.businessProfile,
+      ));
+    } on ApiException catch (e) {
+      emit(_failed(e));
+    }
   }
 
   void _onOtpDismissed(
@@ -129,30 +228,107 @@ class BusinessAuthBloc extends Bloc<BusinessAuthEvent, BusinessAuthState> {
     ));
   }
 
-  void _onTermsAccepted(
-      BusinessTermsAccepted event, Emitter<BusinessAuthState> emit) {
+  /// Agreeing to the merchant terms is what creates the business.
+  ///
+  /// One call, because that is the shape of the server's endpoint and because
+  /// it is the honest moment: the terms being agreed to are the ₦36 per-sync
+  /// terms, so the profile that will be charged should not exist before they
+  /// are accepted.
+  Future<void> _onTermsAccepted(
+    BusinessTermsAccepted event,
+    Emitter<BusinessAuthState> emit,
+  ) async {
     emit(state.copyWith(
       termsAcceptedAt: DateTime.now(),
-      stage: BusinessAuthStage.contactPermission,
+      status: BusinessAuthStatus.submitting,
+      clearError: true,
     ));
+
+    try {
+      await _sessions.createBusinessProfile({
+        'name': state.businessName,
+        'category': state.category,
+        'state': state.stateName,
+        'lga': state.lga,
+        if (state.businessEmail.isNotEmpty) 'email': state.businessEmail,
+        if (state.description.isNotEmpty) 'description': state.description,
+        'audience': state.targetInterests,
+      });
+
+      emit(state.copyWith(
+        status: BusinessAuthStatus.idle,
+        stage: BusinessAuthStage.contactPermission,
+      ));
+    } on ConflictException catch (e) {
+      // The account already has a business — a second registration attempt,
+      // or a funnel resumed after the create already landed. Carry on rather
+      // than stranding them on the terms screen.
+      emit(e.code == 'business_profile_exists'
+          ? state.copyWith(
+              status: BusinessAuthStatus.idle,
+              stage: BusinessAuthStage.contactPermission,
+            )
+          : _failed(e));
+    } on ApiException catch (e) {
+      emit(_failed(e));
+    }
   }
 
-  void _onContactPermissionAnswered(
-      BusinessContactPermissionAnswered event,
-      Emitter<BusinessAuthState> emit) {
+  Future<void> _writePermissions({
+    required Emitter<BusinessAuthState> emit,
+    bool? contacts,
+    bool? notifications,
+    required BusinessAuthStage next,
+  }) async {
+    try {
+      await _onboarding.setPermissions(
+        contacts: contacts,
+        notifications: notifications,
+      );
+    } on ApiException catch (e) {
+      // Recording the answer is best-effort: a merchant must not be stuck on
+      // a permission screen because the network blinked, and the server asks
+      // again on the next session anyway.
+      return emit(_failed(e).copyWith(stage: next));
+    }
+
+    emit(state.copyWith(status: BusinessAuthStatus.idle, stage: next));
+  }
+
+  /// A merchant needs the contacts permission too — they save the customer's
+  /// number when a sync completes, just as the customer saves theirs.
+  Future<void> _onContactPermissionAnswered(
+    BusinessContactPermissionAnswered event,
+    Emitter<BusinessAuthState> emit,
+  ) async {
     emit(state.copyWith(
       contactPermissionGranted: event.granted,
-      stage: BusinessAuthStage.notificationPermission,
+      status: BusinessAuthStatus.submitting,
+      clearError: true,
     ));
+
+    await _writePermissions(
+      emit: emit,
+      contacts: event.granted,
+      next: BusinessAuthStage.notificationPermission,
+    );
   }
 
-  void _onNotificationPermissionAnswered(
-      BusinessNotificationPermissionAnswered event,
-      Emitter<BusinessAuthState> emit) {
+  Future<void> _onNotificationPermissionAnswered(
+    BusinessNotificationPermissionAnswered event,
+    Emitter<BusinessAuthState> emit,
+  ) async {
     emit(state.copyWith(
       notificationPermissionGranted: event.granted,
-      stage: BusinessAuthStage.welcome,
+      status: BusinessAuthStatus.submitting,
+      clearError: true,
     ));
+
+    await _writePermissions(
+      emit: emit,
+      notifications: event.granted,
+      next: BusinessAuthStage.welcome,
+    );
   }
 
   /// The number was verified at the OTP step. Go straight to the dashboard.
@@ -164,4 +340,11 @@ class BusinessAuthBloc extends Bloc<BusinessAuthEvent, BusinessAuthState> {
   void _onReset(BusinessAuthReset event, Emitter<BusinessAuthState> emit) {
     emit(const BusinessAuthState());
   }
+
+  BusinessAuthState _failed(ApiException e) => state.copyWith(
+        status: BusinessAuthStatus.failure,
+        errorCode: e.code,
+        errorMessage: e.message,
+        fieldErrors: e is ValidationException ? e.errors : const {},
+      );
 }

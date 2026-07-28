@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Customer\DiscoverController;
+use App\Http\Controllers\Api\V1\Customer\HomeController;
 use App\Http\Controllers\Api\V1\Customer\OnboardingController;
 use App\Http\Controllers\Api\V1\Customer\StoryFeedController;
 use App\Http\Controllers\Api\V1\Customer\SyncController;
@@ -31,7 +32,10 @@ Route::middleware(['auth:sanctum', 'profile:customer'])
         Route::put('interests', [OnboardingController::class, 'interests']);
         Route::put('profile', [OnboardingController::class, 'profile']);
         Route::post('consent', [OnboardingController::class, 'consent']);
-        Route::put('permissions', [OnboardingController::class, 'permissions']);
+
+        // --- Home -----------------------------------------------------------
+        // One call rather than four round trips before anything renders.
+        Route::get('home', HomeController::class);
 
         // --- Discover ------------------------------------------------------
         // Only businesses in the categories this customer chose.

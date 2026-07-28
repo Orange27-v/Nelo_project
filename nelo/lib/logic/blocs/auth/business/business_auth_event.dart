@@ -28,7 +28,12 @@ class BusinessPhoneSubmitted extends BusinessAuthEvent {
 }
 
 class BusinessOtpVerified extends BusinessAuthEvent {
-  const BusinessOtpVerified();
+  final String code;
+
+  const BusinessOtpVerified(this.code);
+
+  @override
+  List<Object?> get props => [code];
 }
 
 /// Back from the OTP screen — returns to phone entry, keeping the number.
@@ -120,4 +125,9 @@ class BusinessWelcomeDismissed extends BusinessAuthEvent {
 /// Abandon the business flow and clear everything collected.
 class BusinessAuthReset extends BusinessAuthEvent {
   const BusinessAuthReset();
+}
+
+/// Ask for another code. Refused by the server until the cooldown elapses.
+class BusinessOtpResendRequested extends BusinessAuthEvent {
+  const BusinessOtpResendRequested();
 }

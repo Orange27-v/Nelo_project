@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:nelo/models/story.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/widgets/status_reactions.dart';
 import 'package:nelo/widgets/contact_sync_modal.dart';
@@ -16,14 +17,17 @@ import 'package:nelo/widgets/contact_sync_modal.dart';
 /// - Integrated reaction rail ([StatusReactionRail]) & custom emoji picker sheet.
 /// - Business sync action button in header.
 class StatusViewer extends StatefulWidget {
-  final List<Map<String, dynamic>> businessesWithStatus;
+  /// Stories grouped by business, in rail order. Each inner list is one
+  /// merchant's stories, walked in sequence.
+  final List<List<Story>> businesses;
+
   final int initialBusinessIndex;
 
   const StatusViewer({
-    Key? key,
-    required this.businessesWithStatus,
+    super.key,
+    required this.businesses,
     required this.initialBusinessIndex,
-  }) : super(key: key);
+  });
 
   @override
   State<StatusViewer> createState() => _StatusViewerState();
@@ -50,22 +54,19 @@ class _StatusViewerState extends State<StatusViewer>
     _loadStatus(statusIndex: 0);
   }
 
-  /// Pre-cache status images in memory for smooth transitions without loading flicker
+  /// Warm the next few images so a slide does not flicker.
+  ///
+  /// Only what is already on screen or adjacent — these URLs are signed and
+  /// short-lived, so pre-loading a whole rail would be warming links that
+  /// expire before anyone reaches them.
   void _precacheImages() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      for (final business in widget.businessesWithStatus) {
-        final statuses = business['status'];
-        if (statuses is List) {
-          for (final item in statuses) {
-            if (item is Map<String, dynamic>) {
-              final url = item['url']?.toString();
-              if (url != null && url.isNotEmpty) {
-                precacheImage(CachedNetworkImageProvider(url), context);
-              }
-            }
-          }
-        }
+
+      for (final story in _currentStories) {
+        if (story.isVideo || story.mediaUrl.isEmpty) continue;
+
+        precacheImage(CachedNetworkImageProvider(story.mediaUrl), context);
       }
     });
   }
@@ -78,18 +79,14 @@ class _StatusViewerState extends State<StatusViewer>
     super.dispose();
   }
 
-  /// Get active status items for the current business
-  List<Map<String, dynamic>> get _currentStatuses {
+  /// The stories of the business currently on screen.
+  List<Story> get _currentStories {
     if (_currentBusinessIndex < 0 ||
-        _currentBusinessIndex >= widget.businessesWithStatus.length) {
-      return [];
+        _currentBusinessIndex >= widget.businesses.length) {
+      return const [];
     }
-    final statusData =
-        widget.businessesWithStatus[_currentBusinessIndex]['status'];
-    if (statusData is List) {
-      return statusData.cast<Map<String, dynamic>>();
-    }
-    return [];
+
+    return widget.businesses[_currentBusinessIndex];
   }
 
   /// Get or initialize reactions for active status
@@ -107,7 +104,7 @@ class _StatusViewerState extends State<StatusViewer>
     _animController?.dispose();
     _animController = null;
 
-    final statuses = _currentStatuses;
+    final statuses = _currentStories;
     if (statuses.isEmpty || statusIndex >= statuses.length) {
       return;
     }
@@ -115,7 +112,7 @@ class _StatusViewerState extends State<StatusViewer>
     _currentStatusIndex = statusIndex;
 
     final item = statuses[statusIndex];
-    final durationSec = (item['duration'] as num?)?.toInt() ?? 5;
+    final durationSec = item.durationSeconds;
 
     _animController = AnimationController(
       vsync: this,
@@ -140,12 +137,12 @@ class _StatusViewerState extends State<StatusViewer>
   }
 
   void _nextStatus() {
-    final statuses = _currentStatuses;
+    final statuses = _currentStories;
     if (_currentStatusIndex < statuses.length - 1) {
       _loadStatus(statusIndex: _currentStatusIndex + 1);
     } else {
       // Move to next business or pop if done
-      if (_currentBusinessIndex < widget.businessesWithStatus.length - 1) {
+      if (_currentBusinessIndex < widget.businesses.length - 1) {
         _pageController.nextPage(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeInOut,
@@ -198,10 +195,25 @@ class _StatusViewerState extends State<StatusViewer>
     }
   }
 
+  /// Sync with the business whose story is on screen.
+  ///
+  /// R7: `opensReward` is stated at every call site with no default. Both
+  /// sides share this modal, and either default would eventually pay the
+  /// wrong party silently. A customer watching a merchant's story is the
+  /// earning side.
   Future<void> _handleSync() async {
     _pause();
-    final business = widget.businessesWithStatus[_currentBusinessIndex];
-    await ContactSyncModal.show(context, business, opensReward: true);
+
+    final story = _currentStories.firstOrNull;
+
+    if (story != null) {
+      await ContactSyncModal.show(
+        context,
+        {'id': story.businessId, 'name': story.businessName},
+        opensReward: true,
+      );
+    }
+
     if (mounted) _resume();
   }
 
@@ -254,14 +266,11 @@ class _StatusViewerState extends State<StatusViewer>
       body: PageView.builder(
         controller: _pageController,
         onPageChanged: _onPageChanged,
-        itemCount: widget.businessesWithStatus.length,
+        itemCount: widget.businesses.length,
         itemBuilder: (context, bIndex) {
-          final business = widget.businessesWithStatus[bIndex];
-          final businessName = business['name']?.toString() ?? 'Business';
-          final profileImageUrl = business['image']?.toString() ?? '';
-          final statuses = (business['status'] as List?)
-                  ?.cast<Map<String, dynamic>>() ??
-              [];
+          final statuses = widget.businesses[bIndex];
+          final businessName =
+              statuses.firstOrNull?.businessName ?? 'Business';
 
           if (statuses.isEmpty) {
             return const Center(
@@ -280,8 +289,11 @@ class _StatusViewerState extends State<StatusViewer>
               : 0;
 
           final currentItem = statuses[safeIndex];
-          final statusImageUrl = currentItem['url']?.toString() ?? '';
-          final caption = currentItem['caption']?.toString() ?? '';
+
+          // Signed and short-lived. Used now, never stored — a link kept from
+          // a story that has ended is worthless, which is the point.
+          final statusImageUrl = currentItem.mediaUrl;
+          final caption = currentItem.caption ?? '';
 
           final currentReactions =
               _getReactions(bIndex, safeIndex);
@@ -413,20 +425,21 @@ class _StatusViewerState extends State<StatusViewer>
                               horizontal: 12.0, vertical: 4.0),
                           child: Row(
                             children: [
+                              // Initials rather than a logo: the feed does
+                              // not carry one, and inventing a second signed
+                              // URL per tile to fetch it would be a request
+                              // per story for a 36-pixel circle.
                               CircleAvatar(
                                 radius: 18,
                                 backgroundColor: Colors.grey[800],
-                                backgroundImage: profileImageUrl.isNotEmpty
-                                    ? CachedNetworkImageProvider(
-                                        profileImageUrl)
-                                    : null,
-                                child: profileImageUrl.isEmpty
-                                    ? const Icon(
-                                        Icons.business,
-                                        color: Colors.white,
-                                        size: 18,
-                                      )
-                                    : null,
+                                child: Text(
+                                  _initials(businessName),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -590,4 +603,15 @@ class _StatusViewerState extends State<StatusViewer>
       );
     }
   }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+
+    if (parts.isEmpty || parts.first.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+
+    return (parts.first.characters.first + parts[1].characters.first)
+        .toUpperCase();
+  }
+
 }

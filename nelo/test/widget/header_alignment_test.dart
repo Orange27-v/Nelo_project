@@ -10,6 +10,11 @@ import 'package:nelo/screens/business/widgets/business_app_bar.dart';
 import 'package:nelo/screens/business/widgets/business_summary_card.dart';
 import 'package:nelo/screens/user/widgets/app_bar.dart';
 import 'package:nelo/screens/user/widgets/home_screen.dart';
+import 'package:nelo/data/repositories/discovery_repository.dart';
+import 'package:nelo/logic/blocs/home/home_bloc.dart';
+import 'package:nelo/models/business_card.dart';
+import 'package:nelo/models/customer_home.dart';
+import 'package:nelo/models/story.dart';
 import 'package:nelo/widgets/balance_card.dart';
 import 'package:nelo/widgets/custom_app_bar.dart';
 
@@ -173,12 +178,24 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: BlocProvider(
-            create: (_) => WalletBloc(),
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => WalletBloc()),
+              // The home screen is server-driven now, so it needs a bloc with
+              // something in it — otherwise it renders a spinner and there is
+              // no header or card to measure.
+              BlocProvider(
+                create: (_) => HomeBloc(discovery: _StubDiscovery())
+                  ..add(const HomeRequested()),
+              ),
+            ],
             child: const HomeScreen(),
           ),
         ),
       );
+
+      // Let the (immediate) stub responses land.
+      await tester.pump();
       await tester.pump();
     }
 
@@ -262,4 +279,41 @@ void main() {
       expect(tester.getTopLeft(find.byType(BusinessSummaryCard)).dx, margin);
     });
   });
+}
+
+/// Answers the home screen's three calls immediately, so the widgets under
+/// test are the real ones rather than a loading spinner.
+class _StubDiscovery implements DiscoveryRepository {
+  @override
+  Future<CustomerHome> home() async => CustomerHome.fromJson(const {
+        'wallet': {
+          'available_kobo': 1845000,
+          'pending_kobo': 2500,
+          'can_withdraw': true,
+        },
+        'summary': {
+          'active_connections': 3,
+          'pending_rewards': 1,
+          'requests_awaiting_you': 2,
+          'reward_kobo': 2500,
+          'clearance_days': 5,
+        },
+        'activity': <Map<String, dynamic>>[],
+      });
+
+  @override
+  Future<List<BusinessCard>> discover({
+    String? search,
+    String? state,
+    List<String>? interests,
+    int page = 1,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<Story>> stories({int page = 1}) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} is not stubbed');
 }

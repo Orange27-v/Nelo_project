@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_client.dart';
+import 'package:nelo/data/repositories/business_repository.dart';
+import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/data/repositories/onboarding_repository.dart';
 import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/data/token_store.dart';
@@ -9,6 +11,7 @@ import 'package:nelo/logic/blocs/app/app_state.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_bloc.dart';
 import 'package:nelo/logic/blocs/business/business_bloc.dart';
+import 'package:nelo/logic/blocs/home/home_bloc.dart';
 import 'package:nelo/logic/blocs/business/business_event.dart';
 import 'package:nelo/logic/blocs/leads/leads_bloc.dart';
 import 'package:nelo/logic/blocs/leads/leads_event.dart';
@@ -48,6 +51,8 @@ class _NeloAppState extends State<NeloApp> {
   late final SessionRepository _sessions =
       SessionRepository(api: _api, tokens: _tokens);
   late final OnboardingRepository _onboarding = OnboardingRepository(api: _api);
+  late final BusinessRepository _business = BusinessRepository(api: _api);
+  late final DiscoveryRepository _discovery = DiscoveryRepository(api: _api);
   late final AppBloc _appBloc = AppBloc(sessions: _sessions)
     ..add(const AppStarted());
 
@@ -65,6 +70,8 @@ class _NeloAppState extends State<NeloApp> {
         RepositoryProvider.value(value: _tokens),
         RepositoryProvider.value(value: _sessions),
         RepositoryProvider.value(value: _onboarding),
+        RepositoryProvider.value(value: _business),
+        RepositoryProvider.value(value: _discovery),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -76,10 +83,14 @@ class _NeloAppState extends State<NeloApp> {
             create: (_) =>
                 UserAuthBloc(sessions: _sessions, onboarding: _onboarding),
           ),
-          BlocProvider(create: (_) => BusinessAuthBloc()),
+          BlocProvider(
+            create: (_) =>
+                BusinessAuthBloc(sessions: _sessions, onboarding: _onboarding),
+          ),
 
           // Post-auth app state.
           BlocProvider(create: (_) => NavigationBloc()),
+          BlocProvider(create: (_) => HomeBloc(discovery: _discovery)),
           // The sweep runs at launch as well as on resume: a wallet loaded on a
           // device that has been shut for a week must not show week-old rewards
           // still sitting in pending.

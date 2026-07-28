@@ -32,7 +32,7 @@ it('walks the funnel and reports what is still missing at each step', function (
     $this->postJson('/api/v1/customer/consent', ['document_id' => 'terms.user'])
         ->assertOk()->assertJsonPath('next_step', 'contact_permission');
 
-    $this->putJson('/api/v1/customer/permissions', ['contact_permission' => true])
+    $this->putJson('/api/v1/me/permissions', ['contact_permission' => true])
         ->assertOk()->assertJsonPath('next_step', 'done');
 });
 
@@ -99,7 +99,7 @@ describe('consent', function () {
         $this->putJson('/api/v1/customer/interests', ['interests' => ['fashion']]);
         $this->putJson('/api/v1/customer/profile', ['name' => 'Miracle Ojevwe']);
         $this->postJson('/api/v1/customer/consent', ['document_id' => 'terms.user']);
-        $this->putJson('/api/v1/customer/permissions', ['contact_permission' => true]);
+        $this->putJson('/api/v1/me/permissions', ['contact_permission' => true]);
 
         $this->getJson('/api/v1/session')->assertJsonPath('next_step', 'done');
 

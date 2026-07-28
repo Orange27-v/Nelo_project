@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_state.dart';
+import 'package:nelo/models/money.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/wallet_screen/all_transactions_sheet.dart';
 import 'package:nelo/screens/user/wallet_screen/transaction_detail.dart';
@@ -286,10 +287,17 @@ class _WalletScreenState extends State<WalletScreen> {
               ? const Center(child: CircularProgressIndicator())
               : Column(
                   children: [
-                    const Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                      child: BalanceCard(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0, vertical: 8.0),
+                      // TODO(phase-6): read the server's kobo directly. This
+                      // screen still runs on WalletBloc's naira doubles.
+                      child: BalanceCard(
+                        available: Money.fromKobo(
+                            (state.availableBalance * 100).round()),
+                        pending:
+                            Money.fromKobo((state.pendingBalance * 100).round()),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
