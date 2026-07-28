@@ -109,13 +109,13 @@ export default function Navbar({ activeMode, setActiveMode, onOpenDownloadModal 
               </button>
             </div>
 
-            {/* Main Action Button */}
+            {/* Download App Button */}
             <button
               type="button"
               onClick={onOpenDownloadModal}
               className="pill-btn-dark"
             >
-              <span>Get Started</span>
+              <span>Download App</span>
               <ArrowRight className="w-4 h-4 text-lime-400" />
             </button>
           </div>

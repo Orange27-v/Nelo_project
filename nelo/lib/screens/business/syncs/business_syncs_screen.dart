@@ -1,5 +1,4 @@
 import 'package:nelo/screens/headers/headers.dart';
-import 'package:nelo/widgets/contact_sync_modal.dart';
 import 'package:nelo/screens/business/widgets/business_app_bar_actions.dart';
 
 class BusinessSyncsScreen extends StatefulWidget {
@@ -335,9 +334,16 @@ class _BusinessSyncsScreenState extends State<BusinessSyncsScreen>
     );
   }
 
-  void _handleSync(BuildContext context, Map<String, dynamic> sync) async {
-    // The business is the paying side — no customer reward opens here.
-    await ContactSyncModal.show(context, sync, opensReward: false);
+  // TODO(phase-8): accept through BusinessSyncRepository and write the
+  // customer's number to the merchant's address book. The customer-side modal
+  // is deliberately not reused: it opens a reward, and the business is the
+  // paying side.
+  void _handleSync(BuildContext context, Map<String, dynamic> sync) {
+    AppToast.show(
+      context,
+      message: 'Accepting syncs from this screen is not live yet.',
+      type: ToastType.info,
+    );
   }
 
   void _handleDecline(BuildContext context, Map<String, dynamic> sync) {

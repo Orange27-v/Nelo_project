@@ -4,6 +4,7 @@ import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/data/repositories/onboarding_repository.dart';
 import 'package:nelo/data/repositories/session_repository.dart';
+import 'package:nelo/data/repositories/sync_repository.dart';
 import 'package:nelo/data/token_store.dart';
 import 'package:nelo/logic/blocs/app/app_bloc.dart';
 import 'package:nelo/logic/blocs/app/app_event.dart';
@@ -16,6 +17,7 @@ import 'package:nelo/logic/blocs/business/business_event.dart';
 import 'package:nelo/logic/blocs/leads/leads_bloc.dart';
 import 'package:nelo/logic/blocs/leads/leads_event.dart';
 import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
+import 'package:nelo/logic/blocs/sync/sync_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_event.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
@@ -29,6 +31,7 @@ import 'package:nelo/screens/onboarding/role_selection_screen.dart';
 import 'package:nelo/screens/shared/bootstrap_error_screen.dart';
 import 'package:nelo/screens/shared/splash_screen.dart';
 import 'package:nelo/screens/user/dashboard/dashboard_screen.dart';
+import 'package:nelo/services/device_contacts.dart';
 
 class NeloApp extends StatefulWidget {
   const NeloApp({super.key});
@@ -53,6 +56,12 @@ class _NeloAppState extends State<NeloApp> {
   late final OnboardingRepository _onboarding = OnboardingRepository(api: _api);
   late final BusinessRepository _business = BusinessRepository(api: _api);
   late final DiscoveryRepository _discovery = DiscoveryRepository(api: _api);
+  late final SyncRepository _syncs = SyncRepository(api: _api);
+
+  /// The device address book — the thing a merchant is actually paying for.
+  /// Injected rather than reached for statically so a test can prove the sync
+  /// flow without a real phone attached.
+  final DeviceContacts _contacts = const FlutterDeviceContacts();
   late final AppBloc _appBloc = AppBloc(sessions: _sessions)
     ..add(const AppStarted());
 
@@ -72,6 +81,8 @@ class _NeloAppState extends State<NeloApp> {
         RepositoryProvider.value(value: _onboarding),
         RepositoryProvider.value(value: _business),
         RepositoryProvider.value(value: _discovery),
+        RepositoryProvider.value(value: _syncs),
+        RepositoryProvider<DeviceContacts>.value(value: _contacts),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -91,6 +102,9 @@ class _NeloAppState extends State<NeloApp> {
           // Post-auth app state.
           BlocProvider(create: (_) => NavigationBloc()),
           BlocProvider(create: (_) => HomeBloc(discovery: _discovery)),
+          BlocProvider(
+            create: (_) => SyncBloc(syncs: _syncs, contacts: _contacts),
+          ),
           // The sweep runs at launch as well as on resume: a wallet loaded on a
           // device that has been shut for a week must not show week-old rewards
           // still sitting in pending.

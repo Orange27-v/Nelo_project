@@ -53,6 +53,6 @@
 		<string>mailto</string>
 	</array>
 	<key>NSContactsUsageDescription</key>
-	<string>This app needs access to contacts to add Nelo's contact information.</string>
+	<string>Nelo saves a business to your contacts when you agree to sync with them. Your existing contacts are never read or uploaded.</string>
 </dict>
 </plist>

@@ -33,8 +33,8 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
               </span>
             </div>
 
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-slate-950 leading-[1.08] tracking-tight">
+            {/* Main Headline */}
+            <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.15] sm:leading-[1.08]">
               {activeMode === 'customer' ? (
                 <>
                   Build permission-based{' '}
@@ -55,7 +55,7 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
             </h1>
 
             {/* Description */}
-            <p className="text-lg sm:text-xl text-slate-900/80 max-w-2xl font-medium leading-relaxed">
+            <p className="text-xs sm:text-base lg:text-lg text-slate-900/80 max-w-2xl font-medium leading-relaxed">
               {activeMode === 'customer' 
                 ? "With NELO, earn ₦25 when you connect with verified local businesses you choose. Build genuine, lasting relationships with full consent and instant rewards."
                 : "Connect with engaged, high-intent customers for ₦36 per connection. Run 24-hour status video ads, showcase verification badges, and scale your business."
@@ -63,26 +63,26 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
             </p>
 
             {/* Action Buttons & Features */}
-            <div className="pt-2 flex flex-wrap items-center gap-4">
+            <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={onOpenDownloadModal}
-                className="pill-btn-dark text-base px-8 py-4"
+                className="pill-btn-dark"
               >
                 <span>{activeMode === 'customer' ? 'Calculate & Earn Rewards' : 'Start Growth Campaign'}</span>
-                <ArrowRight className="w-5 h-5 text-lime-400" />
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 text-lime-400" />
               </button>
 
               <a
                 href="#how-it-works"
-                className="pill-btn-outline text-base px-6 py-4"
+                className="pill-btn-outline"
               >
                 <span>How Connecting Works</span>
               </a>
             </div>
 
             {/* Micro Trust Checklist */}
-            <div className="pt-4 flex flex-wrap items-center gap-6 text-xs sm:text-sm font-semibold text-slate-900/80">
+            <div className="pt-4 flex flex-wrap items-center gap-3 sm:gap-6 text-[11px] sm:text-sm font-semibold text-slate-900/80">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-800" />
                 <span>Instant Bank Payouts</span>
@@ -116,14 +116,14 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
                       <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                         {activeMode === 'customer' ? 'Wallet Balance' : 'Campaign Budget'}
                       </p>
-                      <p className="text-2xl font-extrabold text-slate-950">
+                      <p className="text-xl sm:text-2xl font-extrabold text-slate-950">
                         {activeMode === 'customer' ? '₦ 24,750.00' : '₦ 50,000.00'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 bg-lime-400 text-slate-950 px-3 py-1.5 rounded-full text-xs font-extrabold">
-                    <TrendingUp className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-1 bg-lime-400 text-slate-950 px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-full text-[9px] sm:text-xs font-extrabold whitespace-nowrap">
+                    <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                     <span>+₦25.00 / Connection</span>
                   </div>
                 </div>
@@ -140,7 +140,7 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
                         <p className="text-xs text-slate-500">Connected via Fashion Category</p>
                       </div>
                     </div>
-                    <span className="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    <span className="text-[10px] sm:text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-1 rounded-full border border-emerald-200">
                       +₦25 Rewards
                     </span>
                   </div>
@@ -155,7 +155,7 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
                         <p className="text-xs text-slate-500">Connected via Gadgets Category</p>
                       </div>
                     </div>
-                    <span className="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    <span className="text-[10px] sm:text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-1 rounded-full border border-emerald-200">
                       +₦25 Rewards
                     </span>
                   </div>
@@ -190,36 +190,36 @@ export default function HeroSection({ activeMode, onOpenDownloadModal }: HeroSec
         </div>
 
         {/* Stats Row */}
-        <div className="mt-20 pt-10 border-t border-slate-950/10 grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+        <div className="mt-14 sm:mt-20 pt-8 sm:pt-10 border-t border-slate-950/10 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 text-center md:text-left">
           
           <div className="space-y-1">
-            <h3 className="text-5xl font-black text-slate-950 tracking-tight">
+            <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-950 tracking-tight">
               100K+
             </h3>
-            <p className="text-sm font-semibold text-slate-900/80">
+            <p className="text-xs sm:text-sm font-semibold text-slate-900/80">
               Verified active members forming permission-based connections daily.
             </p>
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-5xl font-black text-slate-950 tracking-tight">
+            <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-950 tracking-tight">
               ₦50M+
             </h3>
-            <p className="text-sm font-semibold text-slate-900/80">
+            <p className="text-xs sm:text-sm font-semibold text-slate-900/80">
               Direct rewards earned from retained, verified relationships.
             </p>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-center md:justify-start gap-2">
-              <h3 className="text-5xl font-black text-slate-950 tracking-tight">
+              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-950 tracking-tight">
                 4.9/5
               </h3>
               <div className="flex items-center text-amber-500">
-                <Star className="w-5 h-5 fill-current" />
+                <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
               </div>
             </div>
-            <p className="text-sm font-semibold text-slate-900/80">
+            <p className="text-xs sm:text-sm font-semibold text-slate-900/80">
               TrustScore verified on mobile phone security and OTP gateway.
             </p>
           </div>

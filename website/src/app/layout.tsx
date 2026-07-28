@@ -1,13 +1,5 @@
 import type { Metadata } from 'next';
-import { Urbanist } from 'next/font/google';
 import './globals.css';
-
-const urbanist = Urbanist({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-  fallback: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-});
 
 export const metadata: Metadata = {
   title: 'NELO Marketplace — Build Permission-Based Customer Relationships',
@@ -28,7 +20,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={urbanist.variable}>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet" />
+      </head>
       <body className="antialiased bg-white text-slate-950 min-h-screen">
         {children}
       </body>

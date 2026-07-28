@@ -105,7 +105,9 @@ void main() {
 
     expect(find.text('Tech Hub'), findsOneWidget);
     expect(find.text('N/A'), findsOneWidget);
-    expect(find.text('$kDefaultMutualSyncs mutual syncs'), findsOneWidget);
+    // No invented social proof. A count that could tip somebody into handing
+    // over their phone number is either real or absent.
+    expect(find.textContaining('mutual syncs'), findsNothing);
     // No image supplied — the avatar falls back to the first letter.
     expect(find.text('T'), findsOneWidget);
   });

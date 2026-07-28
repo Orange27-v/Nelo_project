@@ -23,7 +23,7 @@ enum SyncCardVariant {
 /// cards and cannot drift apart. Everything role-specific — the data, the
 /// tab labels, what the actions actually do — stays with the caller.
 class SyncCard extends StatelessWidget {
-  /// Expects: name, image, category, location, mutualSyncs, status,
+  /// Expects: name, image, category, location, status,
   /// isVerified, isFlagged. All except `name` are optional.
   final Map<String, dynamic> sync;
 
@@ -68,9 +68,11 @@ class SyncCard extends StatelessWidget {
     final name = (sync['name'] ?? '').toString();
     final location = (sync['location'] ?? '').toString();
     final category = (sync['category'] ?? 'N/A').toString();
-    // Datasets without the key (kSyncRequests, kAllBusinesses) fell back
-    // to 0 and rendered "0 mutual syncs".
-    final mutualSyncs = sync['mutualSyncs'] ?? kDefaultMutualSyncs;
+    // Shown only when the server actually sent one. There is no default:
+    // "150 mutual syncs" under every card is social proof nobody earned, and
+    // a number that decides whether somebody trusts a stranger with their
+    // phone number is not one to invent.
+    final mutualSyncs = sync['mutualSyncs'];
 
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -142,22 +144,24 @@ class SyncCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.people_outline,
-                        size: 10,
-                        color: colorScheme.onSurface.withValues(alpha: 0.4)),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$mutualSyncs mutual syncs',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 9,
-                        color: colorScheme.onSurface.withValues(alpha: 0.4),
+                if (mutualSyncs is int) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.people_outline,
+                          size: 10,
+                          color: colorScheme.onSurface.withValues(alpha: 0.4)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$mutualSyncs mutual syncs',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 9,
+                          color: colorScheme.onSurface.withValues(alpha: 0.4),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

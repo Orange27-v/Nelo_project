@@ -195,22 +195,21 @@ class _StatusViewerState extends State<StatusViewer>
     }
   }
 
-  /// Sync with the business whose story is on screen.
+  /// Ask the business whose story is on screen to sync.
   ///
-  /// R7: `opensReward` is stated at every call site with no default. Both
-  /// sides share this modal, and either default would eventually pay the
-  /// wrong party silently. A customer watching a merchant's story is the
-  /// earning side.
+  /// An ask, not a sync: nothing is exchanged and no reward opens until the
+  /// merchant accepts. The modal is careful to say so, because "synced!" over
+  /// a story would be a promise the server has not made.
   Future<void> _handleSync() async {
     _pause();
 
     final story = _currentStories.firstOrNull;
 
     if (story != null) {
-      await ContactSyncModal.show(
+      await ContactSyncModal.request(
         context,
-        {'id': story.businessId, 'name': story.businessName},
-        opensReward: true,
+        businessId: story.businessId,
+        businessName: story.businessName,
       );
     }
 

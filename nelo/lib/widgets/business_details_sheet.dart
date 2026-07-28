@@ -1,4 +1,5 @@
 import 'package:nelo/screens/headers/headers.dart';
+import 'package:nelo/widgets/contact_sync_modal.dart';
 
 /// Detail sheet for a business.
 ///
@@ -26,25 +27,26 @@ class BusinessDetailsSheet extends StatelessWidget {
     return value is List ? value.whereType<String>().toList() : const [];
   }
 
+  /// Ask this business to sync.
+  ///
+  /// The sheet closes first: the modal that follows owns the outcome, and
+  /// leaving a sheet standing behind it means two things claiming to be the
+  /// front of the screen.
   Future<void> _handleSync(BuildContext context) async {
-    // Both are reached before this sheet is popped out from under them.
-    final overlay = Overlay.of(context, rootOverlay: true);
+    final id = business['id'];
+
+    if (id is! int) return;
+
     final navigator = Navigator.of(context);
+    final root = Navigator.of(context, rootNavigator: true).context;
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const LoadingModal(
-        title: 'Syncing business',
-        message: 'Please wait...',
-      ),
+    navigator.pop();
+
+    await ContactSyncModal.request(
+      root,
+      businessId: id,
+      businessName: _name,
     );
-    await Future.delayed(const Duration(seconds: 2));
-
-    navigator.pop(); // the loading dialog
-    navigator.pop(); // the sheet
-
-    AppToast.showIn(overlay, message: 'Business synced successfully!');
   }
 
   @override

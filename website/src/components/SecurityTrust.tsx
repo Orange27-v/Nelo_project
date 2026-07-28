@@ -20,12 +20,12 @@ export default function SecurityTrust(): React.JSX.Element {
               <span>Trust &amp; Permission Security</span>
             </div>
 
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-950 tracking-tight">
               Built on 100% Verified <br />
               <span className="text-emerald-700">Phone Security &amp; Consent</span>
             </h2>
 
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+            <p className="text-slate-600 text-xs sm:text-sm lg:text-base leading-relaxed">
               We eliminate fake profiles, bots, and unverified contacts. Every member on NELO is authenticated via strict mobile phone verification before joining the marketplace.
             </p>
 

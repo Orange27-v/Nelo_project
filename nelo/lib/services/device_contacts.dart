@@ -4,8 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Why a contact could not be written.
 enum ContactWriteFailure {
-  /// The person said no this time. Asking again later is fine.
+  /// The person said no this time. Asking again is fine.
   denied,
+
+  /// The person said never, or the device forbids it. Only Settings can undo
+  /// that, so the app has to send them there rather than re-prompt into a wall.
+  deniedForever,
 
   /// The address book itself refused — storage, a managed profile, an OEM
   /// permission model that reports granted and then does nothing.
@@ -23,6 +27,8 @@ class ContactWriteException implements Exception {
   final ContactWriteFailure reason;
   final String message;
 
+  bool get needsSettings => reason == ContactWriteFailure.deniedForever;
+
   @override
   String toString() => 'ContactWriteException($reason)';
 }
@@ -34,15 +40,20 @@ class ContactWriteException implements Exception {
 /// wanted to be in the customer's phone, and the customer agreed to be in the
 /// merchant's. Everything else in the app is bookkeeping around this write.
 ///
-/// Nothing here uploads an address book. The permission is asked for in order
-/// to add one entry, and the app has no feature that would justify reading the
-/// rest — so it does not.
+/// Nothing here reads an address book, and nothing uploads one. The permission
+/// is asked for in order to add one entry; the app has no feature that would
+/// justify enumerating the rest, so it does not — which is also why the
+/// permission requested is [PermissionType.readWrite] only where a platform
+/// needs read to update its own row, and never to browse.
 abstract interface class DeviceContacts {
   /// Ask for the permission, if it is not already held.
   ///
   /// Returns whether the app may now write. Does not throw: refusing is an
   /// ordinary answer, and the caller decides what refusing costs.
   Future<bool> requestPermission();
+
+  /// Send the person to the OS settings page, for when they refused for good.
+  Future<void> openSettings();
 
   /// Write the counterparty into the address book.
   ///
@@ -67,18 +78,30 @@ class FlutterDeviceContacts implements DeviceContacts {
   /// Kept locally rather than rediscovered by scanning: matching on the phone
   /// number would rewrite an entry the person already had under their own
   /// name, and matching on a note is not portable — iOS gates contact notes
-  /// behind an Apple-granted entitlement. This also keeps the write O(1)
-  /// instead of a channel round trip per contact.
+  /// behind an Apple-granted entitlement. It also keeps the write O(1) rather
+  /// than a channel round trip per contact in the book.
   static const _prefix = 'nelo.contact.';
+
+  /// Enough to find and update our own entry, and nothing more.
+  static const _ourFields = {
+    ContactProperty.name,
+    ContactProperty.phone,
+    ContactProperty.organization,
+  };
 
   @override
   Future<bool> requestPermission() async {
     try {
-      return await FlutterContacts.requestPermission(readonly: false);
+      return _granted(
+        await FlutterContacts.permissions.request(PermissionType.readWrite),
+      );
     } on Exception {
       return false;
     }
   }
+
+  @override
+  Future<void> openSettings() => FlutterContacts.permissions.openSettings();
 
   @override
   Future<Set<int>> writtenConnectionIds() async {
@@ -104,42 +127,40 @@ class FlutterDeviceContacts implements DeviceContacts {
       );
     }
 
-    if (!await requestPermission()) {
-      throw const ContactWriteException(
-        ContactWriteFailure.denied,
-        'Nelo needs permission to save this contact to your phone.',
-      );
-    }
+    await _assertPermitted();
 
     try {
       final prefs = await SharedPreferences.getInstance();
       final key = '$_prefix${connection.id}';
 
-      final existingId = prefs.getString(key);
+      final existing = await _existing(prefs.getString(key));
 
-      final existing = existingId == null
-          ? null
-          : await FlutterContacts.getContact(existingId, withPhoto: false);
+      final phones = [Phone(number: counterparty.phone)];
+      final organizations = counterparty.category?.isNotEmpty ?? false
+          ? [Organization(name: counterparty.category)]
+          : const <Organization>[];
 
-      final contact = existing ?? Contact();
+      if (existing == null) {
+        final id = await FlutterContacts.create(
+          Contact(
+            name: Name(first: counterparty.name),
+            phones: phones,
+            organizations: organizations,
+          ),
+        );
 
-      contact.name.first = counterparty.name;
-      contact.phones = [Phone(counterparty.phone, label: PhoneLabel.mobile)];
-
-      if (counterparty.category != null && counterparty.category!.isNotEmpty) {
-        contact.organizations = [
-          Organization(company: counterparty.category!),
-        ];
+        await prefs.setString(key, id);
+      } else {
+        await FlutterContacts.update(
+          existing.copyWith(
+            name: Name(first: counterparty.name),
+            phones: phones,
+            organizations: organizations,
+          ),
+        );
       }
-
-      // The entry the person deleted from their phone is theirs to delete.
-      // Re-inserting is the right answer only because they just asked for it
-      // again by re-syncing; a background pass would not do this.
-      final saved = existing == null
-          ? await contact.insert()
-          : await contact.update();
-
-      await prefs.setString(key, saved.id);
+    } on ContactWriteException {
+      rethrow;
     } on Exception catch (error) {
       throw ContactWriteException(
         ContactWriteFailure.failed,
@@ -147,4 +168,55 @@ class FlutterDeviceContacts implements DeviceContacts {
       );
     }
   }
+
+  /// The entry we created last time, if it is still there.
+  ///
+  /// A null result means the person deleted it, and re-creating is the right
+  /// answer only because they have just asked for this contact again. Nothing
+  /// here runs unprompted.
+  Future<Contact?> _existing(String? id) async {
+    if (id == null) return null;
+
+    try {
+      return await FlutterContacts.get(id, properties: _ourFields);
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<void> _assertPermitted() async {
+    final PermissionStatus status;
+
+    try {
+      status = await FlutterContacts.permissions.request(
+        PermissionType.readWrite,
+      );
+    } on Exception catch (error) {
+      throw ContactWriteException(
+        ContactWriteFailure.failed,
+        'Your phone would not answer the permission request ($error).',
+      );
+    }
+
+    if (_granted(status)) return;
+
+    throw switch (status) {
+      PermissionStatus.permanentlyDenied || PermissionStatus.restricted =>
+        const ContactWriteException(
+          ContactWriteFailure.deniedForever,
+          'Contacts access is turned off for Nelo. Turn it on in Settings to '
+          'save this contact.',
+        ),
+      _ => const ContactWriteException(
+          ContactWriteFailure.denied,
+          'Nelo needs permission to save this contact to your phone.',
+        ),
+    };
+  }
+
+  /// Limited access — iOS 18's "selected contacts" — is enough. We only ever
+  /// add our own entry, so a restricted view of theirs costs us nothing.
+  static bool _granted(PermissionStatus status) =>
+      status == PermissionStatus.granted ||
+      status == PermissionStatus.limited;
 }

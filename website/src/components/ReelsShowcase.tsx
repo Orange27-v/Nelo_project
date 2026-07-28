@@ -97,12 +97,12 @@ export default function ReelsShowcase({ onOpenDownloadModal }: ReelsShowcaseProp
             <span>Short-Form Video Marketing</span>
           </div>
 
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
             Status Video Timeline &amp; <br className="hidden sm:inline" />
             <span className="text-lime-400">Direct Click-To-Connect Ads</span>
           </h2>
           
-          <p className="text-slate-400 text-base sm:text-lg">
+          <p className="text-slate-400 text-xs sm:text-base lg:text-lg">
             Businesses showcase products via short video stories. Customers watch, like, share, and connect directly with merchants straight from the video player.
           </p>
         </div>

@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/home/home_bloc.dart';
+import 'package:nelo/logic/blocs/sync/sync_bloc.dart';
 import 'package:nelo/models/business_card.dart';
 import 'package:nelo/screens/headers/headers.dart';
+import 'package:nelo/widgets/contact_sync_modal.dart';
 import 'package:nelo/screens/user/widgets/discover_app_bar.dart';
 import 'package:nelo/screens/user/widgets/status_list.dart';
 
@@ -207,26 +209,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
   }
 
+  /// The customer reaching out first.
+  ///
+  /// An ask, not a sync — the merchant has to accept before anything is
+  /// exchanged or earned, and the modal says so rather than claiming success
+  /// the server has not agreed to.
   Future<void> _handleSync(Map<String, dynamic> business) async {
-    final navigator = Navigator.of(context);
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const LoadingModal(
-        title: 'Syncing business',
-        message: 'Please wait...',
-      ),
-    );
-
-    await Future.delayed(const Duration(seconds: 2));
-    navigator.pop();
-
-    if (!mounted) return;
-    AppToast.show(
+    final sent = await ContactSyncModal.request(
       context,
-      message: '${business['name']} synced successfully',
-      type: ToastType.success,
+      businessId: business['id'] as int,
+      businessName: (business['name'] ?? '').toString(),
     );
+
+    if (sent == true && mounted) {
+      context.read<SyncBloc>().add(const SyncsRequested(silent: true));
+    }
   }
 
   void _handleDecline(Map<String, dynamic> business) {

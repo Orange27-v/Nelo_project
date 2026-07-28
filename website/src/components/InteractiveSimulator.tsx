@@ -43,12 +43,12 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
             <span>Interactive Simulator</span>
           </div>
 
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-950 tracking-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-950 tracking-tight">
             Calculate your potential rewards <br className="hidden sm:inline" />
             <span className="text-emerald-700">and audience growth.</span>
           </h2>
           
-          <p className="text-slate-600 text-base sm:text-lg">
+          <p className="text-slate-600 text-xs sm:text-base lg:text-lg">
             Use the slider below to project your monthly earnings from retained connections as a customer or calculate your verified audience growth as a merchant.
           </p>
         </div>
@@ -76,9 +76,9 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
 
               {/* Range Slider Container */}
               <div className="space-y-4">
-                <div className="flex justify-between items-center text-sm font-bold text-slate-700">
+                <div className="flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700">
                   <span>Daily Connections:</span>
-                  <span className="text-2xl font-black text-emerald-600 bg-emerald-50 px-4 py-1 rounded-xl border border-emerald-200">
+                  <span className="text-xs sm:text-xl font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 sm:px-4 sm:py-1 rounded-xl border border-emerald-200">
                     {dailySyncs} connections / day
                   </span>
                 </div>
@@ -92,10 +92,10 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
                   className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900"
                 />
 
-                <div className="flex justify-between text-xs font-semibold text-slate-400">
-                  <span>1 Connection / day</span>
-                  <span>50 Connections / day</span>
-                  <span>100 Connections / day</span>
+                <div className="flex justify-between text-[9px] sm:text-xs font-semibold text-slate-400">
+                  <span>1 Conn / day</span>
+                  <span>50 Conns / day</span>
+                  <span>100 Conns / day</span>
                 </div>
               </div>
 
@@ -167,9 +167,9 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
 
               {/* Range Slider Container */}
               <div className="space-y-4">
-                <div className="flex justify-between items-center text-sm font-bold text-slate-700">
+                <div className="flex justify-between items-center text-xs sm:text-sm font-bold text-slate-700">
                   <span>Targeted Customers to Connect:</span>
-                  <span className="text-2xl font-black text-slate-950 bg-slate-100 px-4 py-1 rounded-xl border border-slate-200">
+                  <span className="text-xs sm:text-xl font-black text-slate-950 bg-slate-100 px-2.5 py-1 sm:px-4 sm:py-1 rounded-xl border border-slate-200">
                     {targetContacts.toLocaleString()} Contacts
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
                   className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900"
                 />
 
-                <div className="flex justify-between text-xs font-semibold text-slate-400">
+                <div className="flex justify-between text-[9px] sm:text-xs font-semibold text-slate-400">
                   <span>50 Contacts</span>
                   <span>2,500 Contacts</span>
                   <span>5,000 Contacts</span>

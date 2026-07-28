@@ -29,41 +29,41 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
             Dual-Sided Ecosystem
           </div>
           
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
             Permission-Based Connections &amp; Rewards <br className="hidden sm:inline" />
             <span className="text-lime-400">Start Right Here.</span>
           </h2>
           
-          <p className="text-slate-400 text-base sm:text-lg">
+          <p className="text-slate-400 text-xs sm:text-base lg:text-lg">
             Whether you want to earn rewards by connecting with verified local businesses you choose or build a loyal, retained customer base, NELO makes it mutual.
           </p>
 
           {/* Interactive Role Selector Switcher */}
           <div className="pt-4 flex justify-center">
-            <div className="bg-slate-800 p-1.5 rounded-full inline-flex border border-slate-700">
+            <div className="bg-slate-800 p-1.5 rounded-full inline-flex border border-slate-700 max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveMode('customer')}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
+                className={`flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-6 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
                   activeMode === 'customer'
                     ? 'bg-lime-400 text-slate-950 shadow-lg'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <UserCheck className="w-4 h-4" />
+                <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>Customer Side (Earn ₦25)</span>
               </button>
               
               <button
                 type="button"
                 onClick={() => setActiveMode('business')}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition-all ${
+                className={`flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-6 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
                   activeMode === 'business'
                     ? 'bg-lime-400 text-slate-950 shadow-lg'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>Business Side (Grow Leads)</span>
               </button>
             </div>
