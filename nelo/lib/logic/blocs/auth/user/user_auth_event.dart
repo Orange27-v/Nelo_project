@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:nelo/models/session.dart';
 
 /// Events for the CUSTOMER flow only. Business events live in
 /// business_auth_event.dart and are deliberately not interchangeable.
@@ -28,9 +29,15 @@ class UserPhoneSubmitted extends UserAuthEvent {
   List<Object?> get props => [phone];
 }
 
-/// OTP accepted. Routes to the dashboard on login, or into the funnel on signup.
+/// The code the customer typed. Verified against the server, which decides
+/// whether it is right — the app never checks a code itself.
 class UserOtpVerified extends UserAuthEvent {
-  const UserOtpVerified();
+  final String code;
+
+  const UserOtpVerified(this.code);
+
+  @override
+  List<Object?> get props => [code];
 }
 
 /// Back from the OTP screen — returns to phone entry, keeping the number.
@@ -117,4 +124,20 @@ class UserWelcomeDismissed extends UserAuthEvent {
 /// Abandon the customer flow and clear everything collected.
 class UserAuthReset extends UserAuthEvent {
   const UserAuthReset();
+}
+
+/// Ask for another code. Refused by the server until the cooldown elapses.
+class UserOtpResendRequested extends UserAuthEvent {
+  const UserOtpResendRequested();
+}
+
+/// A restored session dropped the customer back into an unfinished funnel.
+/// Carries the step the SERVER says is missing.
+class UserFunnelResumed extends UserAuthEvent {
+  final Session session;
+
+  const UserFunnelResumed(this.session);
+
+  @override
+  List<Object?> get props => [session];
 }

@@ -2,10 +2,12 @@ import 'package:nelo/models/legal_document.dart';
 
 /// Path of the handbook, registered as an asset in pubspec.yaml.
 ///
-/// Shipped from the repo root rather than copied into assets/ on purpose:
-/// two copies of a legal text is two texts, and the wrong one always ends up
-/// in front of the customer.
-const String kLegalHandbookAsset = 'term_policies_conditions.md';
+/// Lives under assets/ because the app displays it to customers, and Flutter
+/// can only ship assets from inside the package — a path into ../reference/
+/// is not loadable at runtime. There is still exactly one copy: the working
+/// notes in reference/ are about the product, this is the text people agree
+/// to, and two copies of a legal text is two texts.
+const String kLegalHandbookAsset = 'assets/legal/term_policies_conditions.md';
 
 /// Bump on every substantive change to the handbook. Recorded against each
 /// acceptance, and the trigger for re-consent.

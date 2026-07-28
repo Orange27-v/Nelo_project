@@ -56,8 +56,12 @@ class RoleSelectionScreen extends StatelessWidget {
                 icon: 'assets/images/icons/user.svg',
                 accent: kPrimaryColor,
                 title: 'Customer',
+                // Per business, not per sync: a customer earns at most one
+                // reward from any given business, and only if the connection
+                // holds. "Every time you sync" promised both away.
                 description:
-                    'Earn ₦25 every time you sync with a business you like.',
+                    'Earn ₦25 for each business you sync with and stay '
+                    'connected to.',
                 onTap: () => context
                     .read<AppBloc>()
                     .add(const RoleChosen(AppRole.customer)),

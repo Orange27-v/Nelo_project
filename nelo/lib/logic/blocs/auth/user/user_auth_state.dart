@@ -49,6 +49,12 @@ enum UserAuthStage {
   authenticated,
 }
 
+/// What the funnel is doing right now.
+///
+/// Every step is a network write, so a screen needs to know whether to show a
+/// spinner, and whether the last attempt was refused.
+enum UserAuthStatus { idle, submitting, failure }
+
 class UserAuthState extends Equatable {
   final UserAuthStage stage;
 
@@ -89,6 +95,13 @@ class UserAuthState extends Equatable {
     this.consentAcceptedAt,
     this.contactPermissionGranted = false,
     this.notificationPermissionGranted = false,
+    this.status = UserAuthStatus.idle,
+    this.errorCode,
+    this.errorMessage,
+    this.fieldErrors = const {},
+    this.maskedPhone = '',
+    this.resendAvailableAt,
+    this.attemptsLeft,
   });
 
   /// True while the customer is inside the signup funnel rather than login.
@@ -142,7 +155,51 @@ class UserAuthState extends Equatable {
         consentAcceptedAt,
         contactPermissionGranted,
         notificationPermissionGranted,
+        status,
+        errorCode,
+        errorMessage,
+        fieldErrors,
+        maskedPhone,
+        resendAvailableAt,
+        attemptsLeft,
       ];
+
+  /// Whether a step is in flight, and whether the last one was refused.
+  final UserAuthStatus status;
+
+  /// The server's stable code — `phone_already_registered`, `code_expired`,
+  /// `challenge_locked`. Screens branch on this, never on the message.
+  final String? errorCode;
+
+  /// The server's own wording, written for a customer. Shown as-is.
+  final String? errorMessage;
+
+  /// Per-field validation, for marking the offending input.
+  final Map<String, List<String>> fieldErrors;
+
+  /// "+234 80•• ••• 4567" — masked by the server, for the OTP screen.
+  final String maskedPhone;
+
+  /// When another code may be asked for. Drives a visible countdown rather
+  /// than a disabled button with no explanation.
+  final DateTime? resendAvailableAt;
+
+  /// How many wrong codes are left before the challenge locks.
+  final int? attemptsLeft;
+
+  bool get isSubmitting => status == UserAuthStatus.submitting;
+
+  bool get hasError => status == UserAuthStatus.failure;
+
+  /// Seconds until a resend is allowed, floored at zero.
+  int resendCountdown([DateTime? now]) {
+    final at = resendAvailableAt;
+    if (at == null) return 0;
+
+    final left = at.difference(now ?? DateTime.now()).inSeconds;
+
+    return left > 0 ? left : 0;
+  }
 
   UserAuthState copyWith({
     UserAuthStage? stage,
@@ -159,6 +216,14 @@ class UserAuthState extends Equatable {
     DateTime? consentAcceptedAt,
     bool? contactPermissionGranted,
     bool? notificationPermissionGranted,
+    UserAuthStatus? status,
+    String? errorCode,
+    String? errorMessage,
+    Map<String, List<String>>? fieldErrors,
+    String? maskedPhone,
+    DateTime? resendAvailableAt,
+    int? attemptsLeft,
+    bool clearError = false,
   }) {
     return UserAuthState(
       stage: stage ?? this.stage,
@@ -177,6 +242,13 @@ class UserAuthState extends Equatable {
           contactPermissionGranted ?? this.contactPermissionGranted,
       notificationPermissionGranted:
           notificationPermissionGranted ?? this.notificationPermissionGranted,
+      status: status ?? this.status,
+      errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      fieldErrors: clearError ? const {} : (fieldErrors ?? this.fieldErrors),
+      maskedPhone: maskedPhone ?? this.maskedPhone,
+      resendAvailableAt: resendAvailableAt ?? this.resendAvailableAt,
+      attemptsLeft: clearError ? null : (attemptsLeft ?? this.attemptsLeft),
     );
   }
 }

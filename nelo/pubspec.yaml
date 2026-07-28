@@ -50,6 +50,8 @@ dependencies:
   flutter_bloc: ^9.1.1
   equatable: ^2.0.8
   nigeria_lg_state_city: ^0.0.3
+  dio: ^5.11.0
+  flutter_secure_storage: ^10.3.1
 
 dev_dependencies:
   flutter_test:
@@ -89,10 +91,9 @@ flutter:
     - assets/images/icons/
     - assets/animations/checkmark_animation.json
 
-    # The legal handbook, shipped from the repo root rather than copied into
-    # assets/. Two copies of a legal text is two texts, and the stale one
-    # always ends up in front of the customer.
-    - term_policies_conditions.md
+    # The legal handbook the app displays. Inside the package because Flutter
+    # can only ship assets from here — see kLegalHandbookAsset.
+    - assets/legal/term_policies_conditions.md
 
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/assets-and-images/#from-packages

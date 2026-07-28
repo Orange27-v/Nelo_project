@@ -8,8 +8,9 @@ import 'package:nelo/screens/headers/headers.dart';
 
 /// CUSTOMER step 6 — earning terms and consent.
 ///
-/// The customer side of the bargain: you choose, you save back, you get paid.
-/// The business terms screen states the opposite side (you pay per sync).
+/// The customer side of the bargain: you choose, you save back, and you are
+/// paid for a connection that holds. The business terms screen states the
+/// opposite side (you pay per sync).
 class UserTermsScreen extends StatefulWidget {
   const UserTermsScreen({super.key});
 
@@ -33,9 +34,18 @@ class _UserTermsScreenState extends State<UserTermsScreen> {
     ),
     (
       Icons.savings_outlined,
-      'You earn ₦25 per sync',
-      'Credited as soon as the sync is confirmed, withdrawable after a short '
-          'verification period.',
+      'You earn ₦25 per business',
+      'One reward for each business you connect with — not one per sync.',
+    ),
+    // The window is a condition, not a payment delay, and this screen is
+    // where consent is given: the forfeit has to be stated here rather than
+    // discovered later at the unsync confirmation.
+    (
+      Icons.hourglass_bottom,
+      'It clears after $kEarningsClearanceDays days',
+      'Nothing is credited at the sync itself. The ₦25 is set aside, and '
+          'becomes yours only if the connection is still standing — unsync '
+          'before then and you lose it.',
     ),
   ];
 
@@ -59,7 +69,7 @@ class _UserTermsScreenState extends State<UserTermsScreen> {
         children: [
           const SizedBox(height: 16),
           Text(
-            'You earn ₦25 when you mutually sync',
+            'You earn ₦25 when a connection holds',
             style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 24),

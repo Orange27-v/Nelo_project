@@ -1,0 +1,1262 @@
+[
+  {
+    "slug": "fashion-apparel",
+    "name": "Fashion & Apparel",
+    "group": "Retail & E-commerce",
+    "position": 0
+  },
+  {
+    "slug": "accessories",
+    "name": "Accessories",
+    "group": "Retail & E-commerce",
+    "position": 1
+  },
+  {
+    "slug": "shoes",
+    "name": "Shoes",
+    "group": "Retail & E-commerce",
+    "position": 2
+  },
+  {
+    "slug": "electronics",
+    "name": "Electronics",
+    "group": "Retail & E-commerce",
+    "position": 3
+  },
+  {
+    "slug": "phones-gadgets",
+    "name": "Phones & Gadgets",
+    "group": "Retail & E-commerce",
+    "position": 4
+  },
+  {
+    "slug": "laptops-computers",
+    "name": "Laptops & Computers",
+    "group": "Retail & E-commerce",
+    "position": 5
+  },
+  {
+    "slug": "home-goods",
+    "name": "Home Goods",
+    "group": "Retail & E-commerce",
+    "position": 6
+  },
+  {
+    "slug": "furniture",
+    "name": "Furniture",
+    "group": "Retail & E-commerce",
+    "position": 7
+  },
+  {
+    "slug": "books-literature",
+    "name": "Books & Literature",
+    "group": "Retail & E-commerce",
+    "position": 8
+  },
+  {
+    "slug": "health-beauty",
+    "name": "Health & Beauty",
+    "group": "Retail & E-commerce",
+    "position": 9
+  },
+  {
+    "slug": "cosmetics-skincare",
+    "name": "Cosmetics & Skincare",
+    "group": "Retail & E-commerce",
+    "position": 10
+  },
+  {
+    "slug": "groceries",
+    "name": "Groceries",
+    "group": "Retail & E-commerce",
+    "position": 11
+  },
+  {
+    "slug": "food-products",
+    "name": "Food Products",
+    "group": "Retail & E-commerce",
+    "position": 12
+  },
+  {
+    "slug": "pet-supplies",
+    "name": "Pet Supplies",
+    "group": "Retail & E-commerce",
+    "position": 13
+  },
+  {
+    "slug": "toys-hobbies",
+    "name": "Toys & Hobbies",
+    "group": "Retail & E-commerce",
+    "position": 14
+  },
+  {
+    "slug": "sporting-goods",
+    "name": "Sporting Goods",
+    "group": "Retail & E-commerce",
+    "position": 15
+  },
+  {
+    "slug": "jewelry",
+    "name": "Jewelry",
+    "group": "Retail & E-commerce",
+    "position": 16
+  },
+  {
+    "slug": "art-collectibles",
+    "name": "Art & Collectibles",
+    "group": "Retail & E-commerce",
+    "position": 17
+  },
+  {
+    "slug": "automotive-parts",
+    "name": "Automotive Parts",
+    "group": "Retail & E-commerce",
+    "position": 18
+  },
+  {
+    "slug": "handmade-crafts",
+    "name": "Handmade & Crafts",
+    "group": "Retail & E-commerce",
+    "position": 19
+  },
+  {
+    "slug": "home-services",
+    "name": "Home Services",
+    "group": "Services",
+    "position": 20
+  },
+  {
+    "slug": "plumbing",
+    "name": "Plumbing",
+    "group": "Services",
+    "position": 21
+  },
+  {
+    "slug": "electrical-services",
+    "name": "Electrical Services",
+    "group": "Services",
+    "position": 22
+  },
+  {
+    "slug": "cleaning-services",
+    "name": "Cleaning Services",
+    "group": "Services",
+    "position": 23
+  },
+  {
+    "slug": "home-repairs",
+    "name": "Home Repairs",
+    "group": "Services",
+    "position": 24
+  },
+  {
+    "slug": "professional-services",
+    "name": "Professional Services",
+    "group": "Services",
+    "position": 25
+  },
+  {
+    "slug": "consulting",
+    "name": "Consulting",
+    "group": "Services",
+    "position": 26
+  },
+  {
+    "slug": "legal-services",
+    "name": "Legal Services",
+    "group": "Services",
+    "position": 27
+  },
+  {
+    "slug": "accounting-finance",
+    "name": "Accounting & Finance",
+    "group": "Services",
+    "position": 28
+  },
+  {
+    "slug": "marketing-advertising",
+    "name": "Marketing & Advertising",
+    "group": "Services",
+    "position": 29
+  },
+  {
+    "slug": "personal-services",
+    "name": "Personal Services",
+    "group": "Services",
+    "position": 30
+  },
+  {
+    "slug": "hairdressing",
+    "name": "Hairdressing",
+    "group": "Services",
+    "position": 31
+  },
+  {
+    "slug": "massage-therapy",
+    "name": "Massage Therapy",
+    "group": "Services",
+    "position": 32
+  },
+  {
+    "slug": "personal-training",
+    "name": "Personal Training",
+    "group": "Services",
+    "position": 33
+  },
+  {
+    "slug": "tutoring-education",
+    "name": "Tutoring & Education",
+    "group": "Services",
+    "position": 34
+  },
+  {
+    "slug": "event-planning",
+    "name": "Event Planning",
+    "group": "Services",
+    "position": 35
+  },
+  {
+    "slug": "entertainment",
+    "name": "Entertainment",
+    "group": "Services",
+    "position": 36
+  },
+  {
+    "slug": "freelance-services",
+    "name": "Freelance Services",
+    "group": "Services",
+    "position": 37
+  },
+  {
+    "slug": "writing-translation",
+    "name": "Writing & Translation",
+    "group": "Services",
+    "position": 38
+  },
+  {
+    "slug": "graphic-design",
+    "name": "Graphic Design",
+    "group": "Services",
+    "position": 39
+  },
+  {
+    "slug": "web-development",
+    "name": "Web Development",
+    "group": "Services",
+    "position": 40
+  },
+  {
+    "slug": "automotive-services",
+    "name": "Automotive Services",
+    "group": "Services",
+    "position": 41
+  },
+  {
+    "slug": "health-wellness",
+    "name": "Health & Wellness",
+    "group": "Services",
+    "position": 42
+  },
+  {
+    "slug": "therapy-counseling",
+    "name": "Therapy & Counseling",
+    "group": "Services",
+    "position": 43
+  },
+  {
+    "slug": "fitness-classes",
+    "name": "Fitness Classes",
+    "group": "Services",
+    "position": 44
+  },
+  {
+    "slug": "pet-services",
+    "name": "Pet Services",
+    "group": "Services",
+    "position": 45
+  },
+  {
+    "slug": "pet-grooming",
+    "name": "Pet Grooming",
+    "group": "Services",
+    "position": 46
+  },
+  {
+    "slug": "dog-walking",
+    "name": "Dog Walking",
+    "group": "Services",
+    "position": 47
+  },
+  {
+    "slug": "real-estate",
+    "name": "Real Estate",
+    "group": "Rental & Sharing",
+    "position": 48
+  },
+  {
+    "slug": "apartment-rentals",
+    "name": "Apartment Rentals",
+    "group": "Rental & Sharing",
+    "position": 49
+  },
+  {
+    "slug": "vehicle-rentals",
+    "name": "Vehicle Rentals",
+    "group": "Rental & Sharing",
+    "position": 50
+  },
+  {
+    "slug": "equipment-rentals",
+    "name": "Equipment Rentals",
+    "group": "Rental & Sharing",
+    "position": 51
+  },
+  {
+    "slug": "event-venue-rentals",
+    "name": "Event Venue Rentals",
+    "group": "Rental & Sharing",
+    "position": 52
+  },
+  {
+    "slug": "fashion-rental",
+    "name": "Fashion Rental",
+    "group": "Rental & Sharing",
+    "position": 53
+  },
+  {
+    "slug": "restaurant-delivery",
+    "name": "Restaurant Delivery",
+    "group": "Food & Beverage",
+    "position": 54
+  },
+  {
+    "slug": "meal-kits",
+    "name": "Meal Kits",
+    "group": "Food & Beverage",
+    "position": 55
+  },
+  {
+    "slug": "catering",
+    "name": "Catering",
+    "group": "Food & Beverage",
+    "position": 56
+  },
+  {
+    "slug": "local-produce",
+    "name": "Local Produce",
+    "group": "Food & Beverage",
+    "position": 57
+  },
+  {
+    "slug": "baking-confectionery",
+    "name": "Baking & Confectionery",
+    "group": "Food & Beverage",
+    "position": 58
+  },
+  {
+    "slug": "coffee-tea",
+    "name": "Coffee & Tea",
+    "group": "Food & Beverage",
+    "position": 59
+  },
+  {
+    "slug": "fresh-food",
+    "name": "Fresh Food",
+    "group": "Food & Beverage",
+    "position": 60
+  },
+  {
+    "slug": "parfait-drinks",
+    "name": "Parfait & Drinks",
+    "group": "Food & Beverage",
+    "position": 61
+  },
+  {
+    "slug": "continental-dishes",
+    "name": "Continental Dishes",
+    "group": "Food & Beverage",
+    "position": 62
+  },
+  {
+    "slug": "software-apps",
+    "name": "Software & Apps",
+    "group": "Digital Goods",
+    "position": 63
+  },
+  {
+    "slug": "e-books",
+    "name": "E-books",
+    "group": "Digital Goods",
+    "position": 64
+  },
+  {
+    "slug": "online-courses",
+    "name": "Online Courses",
+    "group": "Digital Goods",
+    "position": 65
+  },
+  {
+    "slug": "stock-photos-videos",
+    "name": "Stock Photos & Videos",
+    "group": "Digital Goods",
+    "position": 66
+  },
+  {
+    "slug": "music-audio",
+    "name": "Music & Audio",
+    "group": "Digital Goods",
+    "position": 67
+  },
+  {
+    "slug": "office-supplies",
+    "name": "Office Supplies",
+    "group": "B2B",
+    "position": 68
+  },
+  {
+    "slug": "industrial-equipment",
+    "name": "Industrial Equipment",
+    "group": "B2B",
+    "position": 69
+  },
+  {
+    "slug": "wholesale-goods",
+    "name": "Wholesale Goods",
+    "group": "B2B",
+    "position": 70
+  },
+  {
+    "slug": "business-software",
+    "name": "Business Software",
+    "group": "B2B",
+    "position": 71
+  },
+  {
+    "slug": "photography",
+    "name": "Photography",
+    "group": "Creative & Artistic",
+    "position": 72
+  },
+  {
+    "slug": "painting-drawing",
+    "name": "Painting & Drawing",
+    "group": "Creative & Artistic",
+    "position": 73
+  },
+  {
+    "slug": "blogging",
+    "name": "Blogging",
+    "group": "Creative & Artistic",
+    "position": 74
+  },
+  {
+    "slug": "musical-instruments",
+    "name": "Musical Instruments",
+    "group": "Creative & Artistic",
+    "position": 75
+  },
+  {
+    "slug": "singing",
+    "name": "Singing",
+    "group": "Creative & Artistic",
+    "position": 76
+  },
+  {
+    "slug": "dancing",
+    "name": "Dancing",
+    "group": "Creative & Artistic",
+    "position": 77
+  },
+  {
+    "slug": "filmmaking",
+    "name": "Filmmaking",
+    "group": "Creative & Artistic",
+    "position": 78
+  },
+  {
+    "slug": "video-editor",
+    "name": "Video Editor",
+    "group": "Creative & Artistic",
+    "position": 79
+  },
+  {
+    "slug": "hiking-backpacking",
+    "name": "Hiking & Backpacking",
+    "group": "Active & Outdoors",
+    "position": 80
+  },
+  {
+    "slug": "cycling",
+    "name": "Cycling",
+    "group": "Active & Outdoors",
+    "position": 81
+  },
+  {
+    "slug": "running-jogging",
+    "name": "Running & Jogging",
+    "group": "Active & Outdoors",
+    "position": 82
+  },
+  {
+    "slug": "swimming",
+    "name": "Swimming",
+    "group": "Active & Outdoors",
+    "position": 83
+  },
+  {
+    "slug": "yoga-pilates",
+    "name": "Yoga & Pilates",
+    "group": "Active & Outdoors",
+    "position": 84
+  },
+  {
+    "slug": "team-sports",
+    "name": "Team Sports",
+    "group": "Active & Outdoors",
+    "position": 85
+  },
+  {
+    "slug": "gardening",
+    "name": "Gardening",
+    "group": "Active & Outdoors",
+    "position": 86
+  },
+  {
+    "slug": "camping",
+    "name": "Camping",
+    "group": "Active & Outdoors",
+    "position": 87
+  },
+  {
+    "slug": "fishing",
+    "name": "Fishing",
+    "group": "Active & Outdoors",
+    "position": 88
+  },
+  {
+    "slug": "reading",
+    "name": "Reading",
+    "group": "Intellectual & Learning",
+    "position": 89
+  },
+  {
+    "slug": "learning-languages",
+    "name": "Learning Languages",
+    "group": "Intellectual & Learning",
+    "position": 90
+  },
+  {
+    "slug": "history-science",
+    "name": "History & Science",
+    "group": "Intellectual & Learning",
+    "position": 91
+  },
+  {
+    "slug": "podcasts",
+    "name": "Podcasts",
+    "group": "Intellectual & Learning",
+    "position": 92
+  },
+  {
+    "slug": "puzzles-games",
+    "name": "Puzzles & Games",
+    "group": "Intellectual & Learning",
+    "position": 93
+  },
+  {
+    "slug": "board-games",
+    "name": "Board Games",
+    "group": "Intellectual & Learning",
+    "position": 94
+  },
+  {
+    "slug": "coding-programming",
+    "name": "Coding & Programming",
+    "group": "Intellectual & Learning",
+    "position": 95
+  },
+  {
+    "slug": "volunteering",
+    "name": "Volunteering",
+    "group": "Intellectual & Learning",
+    "position": 96
+  },
+  {
+    "slug": "cooking",
+    "name": "Cooking",
+    "group": "Relaxation & Social",
+    "position": 97
+  },
+  {
+    "slug": "gaming",
+    "name": "Gaming",
+    "group": "Relaxation & Social",
+    "position": 98
+  },
+  {
+    "slug": "watching-movies-tv",
+    "name": "Watching Movies & TV",
+    "group": "Relaxation & Social",
+    "position": 99
+  },
+  {
+    "slug": "listening-to-music",
+    "name": "Listening to Music",
+    "group": "Relaxation & Social",
+    "position": 100
+  },
+  {
+    "slug": "traveling",
+    "name": "Traveling",
+    "group": "Relaxation & Social",
+    "position": 101
+  },
+  {
+    "slug": "exploring-restaurants",
+    "name": "Exploring Restaurants",
+    "group": "Relaxation & Social",
+    "position": 102
+  },
+  {
+    "slug": "socializing",
+    "name": "Socializing",
+    "group": "Relaxation & Social",
+    "position": 103
+  },
+  {
+    "slug": "pet-care",
+    "name": "Pet Care",
+    "group": "Relaxation & Social",
+    "position": 104
+  },
+  {
+    "slug": "meditation-mindfulness",
+    "name": "Meditation & Mindfulness",
+    "group": "Relaxation & Social",
+    "position": 105
+  },
+  {
+    "slug": "collecting",
+    "name": "Collecting",
+    "group": "Relaxation & Social",
+    "position": 106
+  },
+  {
+    "slug": "spirituality",
+    "name": "Spirituality",
+    "group": "New additions",
+    "position": 107
+  },
+  {
+    "slug": "astrology",
+    "name": "Astrology",
+    "group": "New additions",
+    "position": 108
+  },
+  {
+    "slug": "diy-crafts",
+    "name": "DIY & Crafts",
+    "group": "New additions",
+    "position": 109
+  },
+  {
+    "slug": "interior-design",
+    "name": "Interior Design",
+    "group": "New additions",
+    "position": 110
+  },
+  {
+    "slug": "architecture",
+    "name": "Architecture",
+    "group": "New additions",
+    "position": 111
+  },
+  {
+    "slug": "landscaping",
+    "name": "Landscaping",
+    "group": "New additions",
+    "position": 112
+  },
+  {
+    "slug": "farming-agriculture",
+    "name": "Farming & Agriculture",
+    "group": "New additions",
+    "position": 113
+  },
+  {
+    "slug": "sustainable-living",
+    "name": "Sustainable Living",
+    "group": "New additions",
+    "position": 114
+  },
+  {
+    "slug": "renewable-energy",
+    "name": "Renewable Energy",
+    "group": "New additions",
+    "position": 115
+  },
+  {
+    "slug": "non-profit-charity",
+    "name": "Non-profit & Charity",
+    "group": "New additions",
+    "position": 116
+  },
+  {
+    "slug": "human-rights",
+    "name": "Human Rights",
+    "group": "New additions",
+    "position": 117
+  },
+  {
+    "slug": "politics-governance",
+    "name": "Politics & Governance",
+    "group": "New additions",
+    "position": 118
+  },
+  {
+    "slug": "science-research",
+    "name": "Science & Research",
+    "group": "New additions",
+    "position": 119
+  },
+  {
+    "slug": "space-exploration",
+    "name": "Space Exploration",
+    "group": "New additions",
+    "position": 120
+  },
+  {
+    "slug": "artificial-intelligence",
+    "name": "Artificial Intelligence",
+    "group": "New additions",
+    "position": 121
+  },
+  {
+    "slug": "virtual-augmented-reality",
+    "name": "Virtual & Augmented Reality",
+    "group": "New additions",
+    "position": 122
+  },
+  {
+    "slug": "cybersecurity",
+    "name": "Cybersecurity",
+    "group": "New additions",
+    "position": 123
+  },
+  {
+    "slug": "blockchain-crypto",
+    "name": "Blockchain & Crypto",
+    "group": "New additions",
+    "position": 124
+  },
+  {
+    "slug": "fintech",
+    "name": "Fintech",
+    "group": "New additions",
+    "position": 125
+  },
+  {
+    "slug": "edutech",
+    "name": "Edutech",
+    "group": "New additions",
+    "position": 126
+  },
+  {
+    "slug": "biotechnology",
+    "name": "Biotechnology",
+    "group": "New additions",
+    "position": 127
+  },
+  {
+    "slug": "mental-health",
+    "name": "Mental Health",
+    "group": "New additions",
+    "position": 128
+  },
+  {
+    "slug": "nutrition-diet",
+    "name": "Nutrition & Diet",
+    "group": "New additions",
+    "position": 129
+  },
+  {
+    "slug": "alternative-medicine",
+    "name": "Alternative Medicine",
+    "group": "New additions",
+    "position": 130
+  },
+  {
+    "slug": "parenting-family",
+    "name": "Parenting & Family",
+    "group": "New additions",
+    "position": 131
+  },
+  {
+    "slug": "childcare",
+    "name": "Childcare",
+    "group": "New additions",
+    "position": 132
+  },
+  {
+    "slug": "elderly-care",
+    "name": "Elderly Care",
+    "group": "New additions",
+    "position": 133
+  },
+  {
+    "slug": "special-needs-care",
+    "name": "Special Needs Care",
+    "group": "New additions",
+    "position": 134
+  },
+  {
+    "slug": "event-management",
+    "name": "Event Management",
+    "group": "New additions",
+    "position": 135
+  },
+  {
+    "slug": "wedding-planning",
+    "name": "Wedding Planning",
+    "group": "New additions",
+    "position": 136
+  },
+  {
+    "slug": "party-planning",
+    "name": "Party Planning",
+    "group": "New additions",
+    "position": 137
+  },
+  {
+    "slug": "music-production",
+    "name": "Music Production",
+    "group": "New additions",
+    "position": 138
+  },
+  {
+    "slug": "djing",
+    "name": "DJing",
+    "group": "New additions",
+    "position": 139
+  },
+  {
+    "slug": "theater-performing-arts",
+    "name": "Theater & Performing Arts",
+    "group": "New additions",
+    "position": 140
+  },
+  {
+    "slug": "stand-up-comedy",
+    "name": "Stand-up Comedy",
+    "group": "New additions",
+    "position": 141
+  },
+  {
+    "slug": "magic-illusion",
+    "name": "Magic & Illusion",
+    "group": "New additions",
+    "position": 142
+  },
+  {
+    "slug": "podcasting",
+    "name": "Podcasting",
+    "group": "New additions",
+    "position": 143
+  },
+  {
+    "slug": "vlogging",
+    "name": "Vlogging",
+    "group": "New additions",
+    "position": 144
+  },
+  {
+    "slug": "streaming",
+    "name": "Streaming",
+    "group": "New additions",
+    "position": 145
+  },
+  {
+    "slug": "e-sports",
+    "name": "E-sports",
+    "group": "New additions",
+    "position": 146
+  },
+  {
+    "slug": "tabletop-rpg-games",
+    "name": "Tabletop & RPG Games",
+    "group": "New additions",
+    "position": 147
+  },
+  {
+    "slug": "car-motorcycle-culture",
+    "name": "Car & Motorcycle Culture",
+    "group": "New additions",
+    "position": 148
+  },
+  {
+    "slug": "aviation",
+    "name": "Aviation",
+    "group": "New additions",
+    "position": 149
+  },
+  {
+    "slug": "boating-sailing",
+    "name": "Boating & Sailing",
+    "group": "New additions",
+    "position": 150
+  },
+  {
+    "slug": "luxury-goods",
+    "name": "Luxury Goods",
+    "group": "New additions",
+    "position": 151
+  },
+  {
+    "slug": "wine-spirits",
+    "name": "Wine & Spirits",
+    "group": "New additions",
+    "position": 152
+  },
+  {
+    "slug": "craft-beer",
+    "name": "Craft Beer",
+    "group": "New additions",
+    "position": 153
+  },
+  {
+    "slug": "vegan-vegetarian-food",
+    "name": "Vegan & Vegetarian Food",
+    "group": "New additions",
+    "position": 154
+  },
+  {
+    "slug": "vintage-antiques",
+    "name": "Vintage & Antiques",
+    "group": "New additions",
+    "position": 155
+  },
+  {
+    "slug": "afrobeats-vibes",
+    "name": "Afrobeats & Vibes",
+    "group": "Nigerian Specialties",
+    "position": 156
+  },
+  {
+    "slug": "nollywood-movies",
+    "name": "Nollywood Movies",
+    "group": "Nigerian Specialties",
+    "position": 157
+  },
+  {
+    "slug": "ankara-native-wear",
+    "name": "Ankara & Native Wear",
+    "group": "Nigerian Specialties",
+    "position": 158
+  },
+  {
+    "slug": "aso-ebi-events",
+    "name": "Aso Ebi & Events",
+    "group": "Nigerian Specialties",
+    "position": 159
+  },
+  {
+    "slug": "jollof-local-delicacies",
+    "name": "Jollof & Local Delicacies",
+    "group": "Nigerian Specialties",
+    "position": 160
+  },
+  {
+    "slug": "suya-grills",
+    "name": "Suya & Grills",
+    "group": "Nigerian Specialties",
+    "position": 161
+  },
+  {
+    "slug": "pos-business",
+    "name": "POS Business",
+    "group": "Nigerian Specialties",
+    "position": 162
+  },
+  {
+    "slug": "hair-braiding-barbing",
+    "name": "Hair Braiding & Barbing",
+    "group": "Nigerian Specialties",
+    "position": 163
+  },
+  {
+    "slug": "skit-making",
+    "name": "Skit Making",
+    "group": "Nigerian Specialties",
+    "position": 164
+  },
+  {
+    "slug": "football-betting",
+    "name": "Football Betting",
+    "group": "Nigerian Specialties",
+    "position": 165
+  },
+  {
+    "slug": "real-estate-land",
+    "name": "Real Estate & Land",
+    "group": "Nigerian Specialties",
+    "position": 166
+  },
+  {
+    "slug": "travel-japa",
+    "name": "Travel & Japa",
+    "group": "Nigerian Specialties",
+    "position": 167
+  },
+  {
+    "slug": "small-chops-catering",
+    "name": "Small Chops & Catering",
+    "group": "Nigerian Specialties",
+    "position": 168
+  },
+  {
+    "slug": "makeup-gele",
+    "name": "Makeup & Gele",
+    "group": "Nigerian Specialties",
+    "position": 169
+  },
+  {
+    "slug": "make-up",
+    "name": "Make up",
+    "group": "Nigerian Specialties",
+    "position": 170
+  },
+  {
+    "slug": "tailoring-alterations",
+    "name": "Tailoring & Alterations",
+    "group": "Nigerian Specialties",
+    "position": 171
+  },
+  {
+    "slug": "wig-making-revamping",
+    "name": "Wig Making & Revamping",
+    "group": "Nigerian Specialties",
+    "position": 172
+  },
+  {
+    "slug": "wig-making",
+    "name": "Wig Making",
+    "group": "Nigerian Specialties",
+    "position": 173
+  },
+  {
+    "slug": "dispatch-logistics",
+    "name": "Dispatch & Logistics",
+    "group": "Nigerian Specialties",
+    "position": 174
+  },
+  {
+    "slug": "solar-inverters",
+    "name": "Solar & Inverters",
+    "group": "Nigerian Specialties",
+    "position": 175
+  },
+  {
+    "slug": "generator-repairs",
+    "name": "Generator Repairs",
+    "group": "Nigerian Specialties",
+    "position": 176
+  },
+  {
+    "slug": "bole-roasted-corn",
+    "name": "Bole & Roasted Corn",
+    "group": "Nigerian Specialties",
+    "position": 177
+  },
+  {
+    "slug": "amala-local-soups",
+    "name": "Amala & Local Soups",
+    "group": "Nigerian Specialties",
+    "position": 178
+  },
+  {
+    "slug": "mc-event-hosting",
+    "name": "MC & Event Hosting",
+    "group": "Nigerian Specialties",
+    "position": 179
+  },
+  {
+    "slug": "natural-skincare",
+    "name": "Natural Skincare",
+    "group": "Nigerian Specialties",
+    "position": 180
+  },
+  {
+    "slug": "thrifting-okrika",
+    "name": "Thrifting (Okrika)",
+    "group": "Nigerian Specialties",
+    "position": 181
+  },
+  {
+    "slug": "jamb-waec-lessons",
+    "name": "JAMB & WAEC Lessons",
+    "group": "Nigerian Specialties",
+    "position": 182
+  },
+  {
+    "slug": "cryptocurrency-trading",
+    "name": "Cryptocurrency Trading",
+    "group": "Nigerian Specialties",
+    "position": 183
+  },
+  {
+    "slug": "laundry-dry-cleaning",
+    "name": "Laundry & Dry Cleaning",
+    "group": "Nigerian Specialties",
+    "position": 184
+  },
+  {
+    "slug": "computer-phone-repairs",
+    "name": "Computer & Phone Repairs",
+    "group": "Nigerian Specialties",
+    "position": 185
+  },
+  {
+    "slug": "pharmacy-chemist",
+    "name": "Pharmacy & Chemist",
+    "group": "Nigerian Specialties",
+    "position": 186
+  },
+  {
+    "slug": "photography-studio",
+    "name": "Photography & Studio",
+    "group": "Nigerian Specialties",
+    "position": 187
+  },
+  {
+    "slug": "printing-branding",
+    "name": "Printing & Branding",
+    "group": "Nigerian Specialties",
+    "position": 188
+  },
+  {
+    "slug": "car-wash-detailing",
+    "name": "Car Wash & Detailing",
+    "group": "Nigerian Specialties",
+    "position": 189
+  },
+  {
+    "slug": "perfumes-oils",
+    "name": "Perfumes & Oils",
+    "group": "Nigerian Specialties",
+    "position": 190
+  },
+  {
+    "slug": "boutique-designer",
+    "name": "Boutique & Designer",
+    "group": "Nigerian Specialties",
+    "position": 191
+  },
+  {
+    "slug": "gym-fitness",
+    "name": "Gym & Fitness",
+    "group": "Nigerian Specialties",
+    "position": 192
+  },
+  {
+    "slug": "janitorial-cleaning",
+    "name": "Janitorial & Cleaning",
+    "group": "Nigerian Specialties",
+    "position": 193
+  },
+  {
+    "slug": "plumbing-wiring",
+    "name": "Plumbing & Wiring",
+    "group": "Nigerian Specialties",
+    "position": 194
+  },
+  {
+    "slug": "interior-decoration",
+    "name": "Interior Decoration",
+    "group": "Nigerian Specialties",
+    "position": 195
+  },
+  {
+    "slug": "organic-skincare",
+    "name": "Organic Skincare",
+    "group": "Nigerian Specialties",
+    "position": 196
+  },
+  {
+    "slug": "baking-pastries",
+    "name": "Baking & Pastries",
+    "group": "Nigerian Specialties",
+    "position": 197
+  },
+  {
+    "slug": "church-ministry",
+    "name": "Church & Ministry",
+    "group": "Community & Religion",
+    "position": 198
+  },
+  {
+    "slug": "mosque-islamic-study",
+    "name": "Mosque & Islamic Study",
+    "group": "Community & Religion",
+    "position": 199
+  },
+  {
+    "slug": "community-volunteering",
+    "name": "Community Volunteering",
+    "group": "Community & Religion",
+    "position": 200
+  },
+  {
+    "slug": "youth-empowerment",
+    "name": "Youth Empowerment",
+    "group": "Community & Religion",
+    "position": 201
+  },
+  {
+    "slug": "freelance-tech",
+    "name": "Freelance Tech",
+    "group": "Tech & High-Skill",
+    "position": 202
+  },
+  {
+    "slug": "data-analysis",
+    "name": "Data & Analysis",
+    "group": "Tech & High-Skill",
+    "position": 203
+  },
+  {
+    "slug": "digital-marketing",
+    "name": "Digital Marketing",
+    "group": "Tech & High-Skill",
+    "position": 204
+  },
+  {
+    "slug": "ride-hailing-uber-bolt",
+    "name": "Ride-Hailing (Uber/Bolt)",
+    "group": "Logistics & Transporation",
+    "position": 205
+  },
+  {
+    "slug": "trucking-haulage",
+    "name": "Trucking & Haulage",
+    "group": "Logistics & Transporation",
+    "position": 206
+  },
+  {
+    "slug": "auto-spare-parts",
+    "name": "Auto Spare Parts",
+    "group": "Logistics & Transporation",
+    "position": 207
+  },
+  {
+    "slug": "cable-tv-data-subs",
+    "name": "Cable TV & Data Subs",
+    "group": "Subscriptions & Bills",
+    "position": 208
+  },
+  {
+    "slug": "utility-bill-payments",
+    "name": "Utility Bill Payments",
+    "group": "Subscriptions & Bills",
+    "position": 209
+  }
+]

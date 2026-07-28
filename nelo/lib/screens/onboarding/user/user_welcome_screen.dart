@@ -40,8 +40,8 @@ class UserWelcomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Find a business you like, sync with them, and earn your '
-                  'first ₦25.',
+                  'Find a business you like and sync with them. Keep the '
+                  'connection, and your first ₦25 is yours.',
                   textAlign: TextAlign.center,
                   style: textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

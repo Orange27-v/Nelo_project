@@ -3,7 +3,7 @@ import 'package:nelo/logic/blocs/auth/user/user_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_state.dart';
 import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
-import 'package:nelo/screens/onboarding/shared/interest_selection_view.dart';
+import 'package:nelo/screens/onboarding/shared/interest_picker.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
 /// CUSTOMER step 4 — what the customer wants to hear about.
@@ -55,7 +55,7 @@ class _UserInterestsScreenState extends State<UserInterestsScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          InterestSelectionView(
+          InterestPicker(
             accent: kPrimaryColor,
             onSelectionChanged: (selection) =>
                 setState(() => _selected = selection),

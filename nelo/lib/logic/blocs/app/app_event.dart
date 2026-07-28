@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:nelo/logic/blocs/app/app_state.dart';
+import 'package:nelo/models/session.dart';
 
 /// Root-level events. These decide *which* flow is on screen —
 /// never what happens inside a flow. Anything role-specific belongs
@@ -52,4 +53,28 @@ class AuthenticationSucceeded extends AppEvent {
 /// Logout from either dashboard.
 class SignedOut extends AppEvent {
   const SignedOut();
+}
+
+/// The bootstrap could not reach the server. Try again.
+class BootstrapRetried extends AppEvent {
+  const BootstrapRetried();
+}
+
+/// The server rejected the token mid-session.
+///
+/// Raised by the API client's 401 handler, which has already cleared the
+/// token by the time this arrives.
+class SessionExpired extends AppEvent {
+  const SessionExpired();
+}
+
+/// A funnel step wrote something, and the server answered with a fresh
+/// session. The router re-reads `next_step` from it.
+class SessionRefreshed extends AppEvent {
+  final Session session;
+
+  const SessionRefreshed(this.session);
+
+  @override
+  List<Object?> get props => [session];
 }

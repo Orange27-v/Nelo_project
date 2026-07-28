@@ -65,15 +65,15 @@ class UserAuthEntryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                'Earn ₦25 every time you sync',
+                'Earn ₦25 for a connection that lasts',
                 style: textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               Text(
-                'Connect with businesses you actually care about, '
-                'and get paid for every mutual sync.',
+                'Connect with businesses you actually care about, and keep '
+                'the connection to keep the reward.',
                 textAlign: TextAlign.center,
                 style: textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

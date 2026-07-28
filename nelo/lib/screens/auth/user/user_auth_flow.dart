@@ -22,8 +22,29 @@ import 'package:nelo/screens/onboarding/user/user_welcome_screen.dart';
 /// The root router hands control here and does not care what happens inside;
 /// this widget hands control back exactly once, when the customer is
 /// authenticated. Every screen below is customer-only.
-class UserAuthFlow extends StatelessWidget {
+class UserAuthFlow extends StatefulWidget {
   const UserAuthFlow({super.key});
+
+  @override
+  State<UserAuthFlow> createState() => _UserAuthFlowState();
+}
+
+class _UserAuthFlowState extends State<UserAuthFlow> {
+  @override
+  void initState() {
+    super.initState();
+
+    // The router only sends someone here with a session when their funnel is
+    // unfinished. Hand the bloc the step the SERVER says is missing, so the
+    // flow opens on it rather than at the entry screen — otherwise a customer
+    // who got as far as choosing interests would be asked for their phone
+    // number again, and be refused for already having an account.
+    final session = context.read<AppBloc>().state.session;
+
+    if (session != null && !session.isOnboarded) {
+      context.read<UserAuthBloc>().add(UserFunnelResumed(session));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

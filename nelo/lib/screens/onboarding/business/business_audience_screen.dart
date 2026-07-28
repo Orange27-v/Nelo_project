@@ -3,7 +3,7 @@ import 'package:nelo/logic/blocs/auth/business/business_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_state.dart';
 import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
-import 'package:nelo/screens/onboarding/shared/interest_selection_view.dart';
+import 'package:nelo/screens/onboarding/shared/interest_picker.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
 /// BUSINESS step 5 — who this business wants to reach.
@@ -58,7 +58,7 @@ class _BusinessAudienceScreenState extends State<BusinessAudienceScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          InterestSelectionView(
+          InterestPicker(
             accent: kBusinessAccent,
             onSelectionChanged: (selection) =>
                 setState(() => _selected = selection),

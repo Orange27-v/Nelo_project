@@ -1,0 +1,18 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+
+    paths:
+        - app
+        - database
+        - routes
+
+    # Eloquent's magic makes the highest levels noisy without finding real
+    # bugs. Level 5 still catches wrong argument types, undefined methods and
+    # unreachable code — all of which it did find here.
+    #
+    # Model property types come from `php artisan ide-helper:models --write`,
+    # generated against the real schema. Re-run it after a migration, or the
+    # analysis silently stops checking the columns that changed.

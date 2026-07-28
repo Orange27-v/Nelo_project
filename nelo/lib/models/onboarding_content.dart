@@ -1,3 +1,5 @@
+import 'package:nelo/config/constants.dart';
+
 class OnboardingContent {
   final String image;
   final String title;
@@ -10,29 +12,48 @@ class OnboardingContent {
   });
 }
 
+/// The four slides shown before the customer/business split.
+///
+/// This copy runs *before* role selection, so it has to hold for whoever is
+/// reading it — a merchant sees these screens too, and the merchant pays.
+///
+/// It also has to state the reward mechanic exactly as `relationship_rules.md`
+/// defines it. The earlier version promised money "every time you sync" and
+/// rewards confirmed "instantly", which the app contradicts on the first sync:
+/// a confirmed sync credits nothing (R1), a reward is earned once per business
+/// (R5), and the clearance window is a condition the connection has to
+/// survive, not a delay before payment (R2).
 List<OnboardingContent> onboardingContents = [
   OnboardingContent(
     image: 'assets/images/onboarding/onboarding_1.png',
     title: 'Welcome to Nelo',
     description:
-        'Discover a smarter way to connect. Nelo lets you earn real money every time you mutually sync contacts with trusted businesses and people you care about.',
+        'Businesses want to reach people who actually want to hear from them. '
+        'On Nelo you decide who that is — and you are rewarded for the '
+        'connections you keep.',
   ),
   OnboardingContent(
     image: 'assets/images/onboarding/onboarding_2.png',
-    title: 'How It Works',
+    title: 'How it works',
     description:
-        'You earn cash for every mutual sync — when both you and a business save each other’s contacts. Choose who to connect with, and Nelo confirms rewards instantly.',
+        'Choose a business and save each other\'s contact. ₦25 is set aside '
+        'for you, and becomes yours after $kEarningsClearanceDays days if you '
+        'keep the connection. Unsync before then and it goes back.',
   ),
   OnboardingContent(
     image: 'assets/images/onboarding/onboarding_3.png',
-    title: 'Build Valuable Connections',
+    title: 'You stay in control',
     description:
-        'Every sync expands your network. Get discovered by verified businesses, stay updated on offers, and grow your influence while earning along the way.',
+        'Only businesses in the categories you choose can ask to sync with '
+        'you. Every request is yours to approve or ignore, and you can change '
+        'your categories any time.',
   ),
   OnboardingContent(
     image: 'assets/images/onboarding/onboarding_4.png',
-    title: 'Get Started Today',
+    title: 'Get started',
     description:
-        'Create your profile, explore trusted brands near you, and start earning. Whether you’re a user or a business, Nelo makes every contact count.',
+        'Customers earn by connecting with businesses they choose. Businesses '
+        'pay only when a customer saves them back. Pick your side and set up '
+        'your profile.',
   ),
 ];
