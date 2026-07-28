@@ -112,7 +112,7 @@ export default function ReelsShowcase({ onOpenDownloadModal }: ReelsShowcaseProp
           
           {/* Mobile Video Feed Frame Simulator (Left 5 Columns) */}
           <div className="lg:col-span-5 flex justify-center">
-            <div className="relative w-full max-w-[340px] h-[600px] rounded-[15px] bg-slate-900 border-8 border-slate-800 shadow-2xl overflow-hidden flex flex-col justify-between p-6">
+            <div className="relative w-full max-w-[340px] h-[600px] rounded-[15px] bg-slate-900 border-8 border-slate-800 shadow-md overflow-hidden flex flex-col justify-between p-6">
               
               {/* Simulated Video Background Gradient */}
               <div className={`absolute inset-0 bg-gradient-to-b ${activeReel.gradientBg} opacity-90 transition-all duration-500`} />
@@ -138,7 +138,7 @@ export default function ReelsShowcase({ onOpenDownloadModal }: ReelsShowcaseProp
                 <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md mx-auto flex items-center justify-center text-white animate-pulse">
                   <Play className="w-8 h-8 fill-current translate-x-0.5" />
                 </div>
-                <p className="font-extrabold text-lg text-white drop-shadow-md">
+                <p className="font-extrabold text-lg text-white drop-shadow-sm">
                   {activeReel.videoPlaceholderText}
                 </p>
               </div>
@@ -191,7 +191,7 @@ export default function ReelsShowcase({ onOpenDownloadModal }: ReelsShowcaseProp
                   <button
                     type="button"
                     onClick={onOpenDownloadModal}
-                    className="pill-btn-lime text-xs px-4 py-2 font-extrabold flex items-center gap-1.5 shadow-lg"
+                    className="pill-btn-lime text-xs px-4 py-2 font-extrabold flex items-center gap-1.5 shadow-sm"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Connect Now</span>
@@ -219,7 +219,7 @@ export default function ReelsShowcase({ onOpenDownloadModal }: ReelsShowcaseProp
                     onClick={() => setActiveReelIndex(index)}
                     className={`p-4 rounded-[15px] border text-left transition-all flex items-center justify-between ${
                       activeReelIndex === index
-                        ? 'bg-slate-900 border-lime-400 text-white shadow-xl'
+                        ? 'bg-slate-900 border-lime-400 text-white shadow-sm'
                         : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:border-slate-700'
                     }`}
                   >

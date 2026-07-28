@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { ArrowRight, UserCheck, Building2, Check } from 'lucide-react';
 
 interface RoleOverviewSectionProps {
@@ -11,15 +12,24 @@ interface RoleOverviewSectionProps {
 
 /**
  * RoleOverviewSection Component.
- * Styled after relationship_rules.md with permission-based relationship copy.
+ * Styled after relationship_rules.md with permission-based relationship copy and a rich faded African market trade background.
  */
 export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenDownloadModal }: RoleOverviewSectionProps): React.JSX.Element {
   return (
-    <section id="how-it-works" className="py-24 bg-slate-900 text-white relative overflow-hidden">
+    <section id="how-it-works" className="py-24 bg-slate-950 text-white relative overflow-hidden">
       
-      {/* Background Glow Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Faded Background Image Overlay (Replaces old gray gradient) */}
+      <div className="absolute inset-0 z-0">
+        <Image
+          src="https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&w=2000&q=80"
+          alt="African Marketplace & Commercial Trade Background"
+          fill
+          sizes="100vw"
+          className="object-cover opacity-20 filter contrast-125 saturate-50"
+        />
+        <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-[2px]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950" />
+      </div>
 
       <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
         
@@ -39,32 +49,32 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
           </p>
 
           {/* Interactive Role Selector Switcher */}
-          <div className="pt-4 flex justify-center">
-            <div className="bg-slate-800 p-1.5 rounded-full inline-flex border border-slate-700 max-w-full">
+          <div className="pt-4 flex justify-center w-full overflow-x-auto no-scrollbar">
+            <div className="bg-slate-800 p-1 sm:p-1.5 rounded-full inline-flex border border-slate-700 max-w-full shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveMode('customer')}
-                className={`flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-6 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                className={`flex items-center gap-1 sm:gap-2 px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs md:text-sm font-bold whitespace-nowrap transition-all ${
                   activeMode === 'customer'
-                    ? 'bg-lime-400 text-slate-950 shadow-lg'
+                    ? 'bg-lime-400 text-slate-950 shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Customer Side (Earn ₦25)</span>
+                <UserCheck className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" />
+                <span className="whitespace-nowrap">Customer Side (Earn ₦25)</span>
               </button>
               
               <button
                 type="button"
                 onClick={() => setActiveMode('business')}
-                className={`flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-6 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                className={`flex items-center gap-1 sm:gap-2 px-2.5 py-1.5 sm:px-5 sm:py-2.5 rounded-full text-[10px] sm:text-xs md:text-sm font-bold whitespace-nowrap transition-all ${
                   activeMode === 'business'
-                    ? 'bg-lime-400 text-slate-950 shadow-lg'
+                    ? 'bg-lime-400 text-slate-950 shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Business Side (Grow Leads)</span>
+                <Building2 className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" />
+                <span className="whitespace-nowrap">Business Side (Grow Leads)</span>
               </button>
             </div>
           </div>
@@ -75,7 +85,7 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             
             {/* Card 1: Category Selection */}
-            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-2xl flex flex-col justify-between hover:translate-y-[-6px] transition-transform duration-300">
+            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-sm border border-slate-200 flex flex-col justify-between hover:translate-y-[-4px] transition-transform duration-300">
               <div>
                 <div className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-extrabold uppercase mb-4">
                   Step 1: Interest Filters
@@ -109,7 +119,7 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
             </div>
 
             {/* Card 2: Mutual Contact Sync */}
-            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-2xl flex flex-col justify-between border-2 border-lime-400 hover:translate-y-[-6px] transition-transform duration-300 relative">
+            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-sm flex flex-col justify-between border-2 border-lime-400 hover:translate-y-[-4px] transition-transform duration-300 relative">
               <div className="absolute -top-3.5 right-6 bg-lime-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
                 Fair Exchange
               </div>
@@ -147,7 +157,7 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
             </div>
 
             {/* Card 3: Retained Rewards */}
-            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-2xl flex flex-col justify-between hover:translate-y-[-6px] transition-transform duration-300">
+            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-sm border border-slate-200 flex flex-col justify-between hover:translate-y-[-4px] transition-transform duration-300">
               <div>
                 <div className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-extrabold uppercase mb-4">
                   Step 3: Retained Rewards
@@ -186,7 +196,7 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             
             {/* Business Card 1: Pay Per Sync */}
-            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-2xl flex flex-col justify-between hover:translate-y-[-6px] transition-transform duration-300">
+            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-sm border border-slate-200 flex flex-col justify-between hover:translate-y-[-4px] transition-transform duration-300">
               <div>
                 <div className="inline-block px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-xs font-extrabold uppercase mb-4">
                   Pay-As-You-Connect
@@ -220,7 +230,7 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
             </div>
 
             {/* Business Card 2: Status Video Ads */}
-            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-2xl flex flex-col justify-between border-2 border-lime-400 hover:translate-y-[-6px] transition-transform duration-300 relative">
+            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-sm flex flex-col justify-between border-2 border-lime-400 hover:translate-y-[-4px] transition-transform duration-300 relative">
               <div className="absolute -top-3.5 right-6 bg-lime-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
                 High Engagement
               </div>
@@ -258,7 +268,7 @@ export default function RoleOverviewSection({ activeMode, setActiveMode, onOpenD
             </div>
 
             {/* Business Card 3: Verification Badges */}
-            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-2xl flex flex-col justify-between hover:translate-y-[-6px] transition-transform duration-300">
+            <div className="bg-white text-slate-950 rounded-[15px] p-8 shadow-sm border border-slate-200 flex flex-col justify-between hover:translate-y-[-4px] transition-transform duration-300">
               <div>
                 <div className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-extrabold uppercase mb-4">
                   Trust &amp; Credibility

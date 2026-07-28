@@ -54,7 +54,7 @@ export default function InteractiveSimulator({ activeMode, onOpenDownloadModal }
         </div>
 
         {/* Main Simulator Card */}
-        <div className="bg-white rounded-[15px] p-6 sm:p-12 shadow-2xl border border-slate-200/80 max-w-4xl mx-auto">
+        <div className="bg-white rounded-[15px] p-6 sm:p-12 shadow-sm border border-slate-200/80 max-w-4xl mx-auto">
           
           {activeMode === 'customer' ? (
             /* Customer Rewards Calculator */

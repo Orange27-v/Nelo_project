@@ -67,7 +67,7 @@ export default function SecurityTrust(): React.JSX.Element {
           <div className="lg:col-span-7">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               
-              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-md space-y-3">
+              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-sm space-y-3">
                 <Smartphone className="w-8 h-8 text-emerald-600" />
                 <h4 className="font-bold text-slate-900 text-base">Mobile Phone Verification</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -75,7 +75,7 @@ export default function SecurityTrust(): React.JSX.Element {
                 </p>
               </div>
 
-              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-md space-y-3">
+              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-sm space-y-3">
                 <RefreshCw className="w-8 h-8 text-emerald-600" />
                 <h4 className="font-bold text-slate-900 text-base">Automated Wallet Rewards</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -83,7 +83,7 @@ export default function SecurityTrust(): React.JSX.Element {
                 </p>
               </div>
 
-              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-md space-y-3">
+              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-sm space-y-3">
                 <Lock className="w-8 h-8 text-emerald-600" />
                 <h4 className="font-bold text-slate-900 text-base">Data Privacy</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -91,7 +91,7 @@ export default function SecurityTrust(): React.JSX.Element {
                 </p>
               </div>
 
-              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-md space-y-3">
+              <div className="bg-white p-6 rounded-[15px] border border-slate-200 shadow-sm space-y-3">
                 <UserCheck className="w-8 h-8 text-emerald-600" />
                 <h4 className="font-bold text-slate-900 text-base">Verification Badges</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">

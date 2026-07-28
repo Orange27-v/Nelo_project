@@ -34,13 +34,13 @@ export default function Navbar({
   }, []);
 
   return (
-    <header className="fixed top-3 sm:top-5 left-0 right-0 z-50 px-3 sm:px-6 lg:px-8 max-w-[1480px] mx-auto transition-all duration-300">
+    <header className="fixed top-3 sm:top-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-[1480px] px-4 sm:px-8 lg:px-12 transition-all duration-300">
       
       {/* Floating 15px Rounded Shell */}
       <div className={`rounded-[15px] transition-all duration-300 border px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between ${
         isScrolled
-          ? 'bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-xl'
-          : 'bg-white/85 backdrop-blur-md border-slate-950/10 shadow-lg'
+          ? 'bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-sm'
+          : 'bg-white/85 backdrop-blur-md border-slate-950/10 shadow-sm'
       }`}>
         
         {/* Brand Logo & Title */}
@@ -109,7 +109,7 @@ export default function Navbar({
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden mt-2 bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl rounded-[15px] p-5 space-y-4 animate-fadeIn">
+        <div className="md:hidden mt-2 bg-white/95 backdrop-blur-xl border border-slate-200 shadow-md rounded-[15px] p-5 space-y-4 animate-fadeIn">
           <nav className="flex flex-col space-y-2.5 font-semibold text-xs text-slate-800">
             <Link 
               href="#how-it-works" 

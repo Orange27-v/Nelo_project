@@ -32,7 +32,7 @@
   --radius-pill: 9999px;
   --radius-card: 15px;
   --radius-section: 15px;
-  --shadow-floating: 0 24px 48px -12px rgba(11, 19, 31, 0.12), 0 8px 16px -4px rgba(11, 19, 31, 0.04);
+  --shadow-floating: 0 2px 8px rgba(11, 19, 31, 0.04);
 }
 
 html {
@@ -114,7 +114,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(10, 15, 29, 0.25);
+  box-shadow: 0 2px 6px rgba(10, 15, 29, 0.08);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -129,7 +129,7 @@ body {
 
 .pill-btn-dark:hover {
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 24px rgba(10, 15, 29, 0.35);
+  box-shadow: 0 4px 10px rgba(10, 15, 29, 0.12);
   background-color: #12192C;
 }
 
@@ -146,7 +146,7 @@ body {
   border: none;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 16px rgba(134, 245, 84, 0.4);
+  box-shadow: 0 2px 6px rgba(134, 245, 84, 0.15);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -161,7 +161,7 @@ body {
 
 .pill-btn-lime:hover {
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 28px rgba(134, 245, 84, 0.6);
+  box-shadow: 0 4px 12px rgba(134, 245, 84, 0.25);
   background-color: #93F765;
 }
 
@@ -194,20 +194,20 @@ body {
 .pill-btn-outline:hover {
   background-color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
 .card-white-floating {
   background: #FFFFFF;
   border-radius: 15px;
-  box-shadow: 0 24px 48px -12px rgba(11, 19, 31, 0.12), 0 8px 16px -4px rgba(11, 19, 31, 0.04);
+  box-shadow: 0 2px 8px rgba(11, 19, 31, 0.04);
   border: 1px solid rgba(0, 0, 0, 0.05);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-white-floating:hover {
   transform: translateY(-4px);
-  box-shadow: 0 32px 64px -16px rgba(11, 19, 31, 0.16);
+  box-shadow: 0 4px 12px rgba(11, 19, 31, 0.06);
 }
 
 .glass-pill {
@@ -264,7 +264,7 @@ input[type=range]::-webkit-slider-thumb {
   cursor: pointer;
   -webkit-appearance: none;
   margin-top: -8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   transition: transform 0.15s ease;
 }
 
