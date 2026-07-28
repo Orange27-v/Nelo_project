@@ -131,10 +131,10 @@ class ActivityFeed extends StatelessWidget {
     navigator.pop();
 
     if (!context.mounted) return;
-    CustomSnackBar.show(
+    AppToast.show(
       context,
       message: '${business['name']} synced successfully',
-      contentType: ContentType.success,
+      type: ToastType.success,
     );
   }
 
@@ -147,10 +147,10 @@ class ActivityFeed extends StatelessWidget {
             '${business['name']}?',
         confirmButtonText: 'Yes, Decline',
         onConfirm: () {
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: 'Request declined',
-            contentType: ContentType.help,
+            type: ToastType.info,
           );
         },
       ),

@@ -73,19 +73,19 @@ class ContactSyncModal extends StatelessWidget {
           Future.delayed(const Duration(milliseconds: 1500), () {
             if (context.mounted) {
               Navigator.of(context).pop();
-              CustomSnackBar.show(
+              AppToast.show(
                 context,
                 message: '$businessName synced successfully!',
-                contentType: ContentType.success,
+                type: ToastType.success,
               );
             }
           });
         } else if (state is ContactSyncFailure) {
           Navigator.of(context).pop();
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: state.message,
-            contentType: ContentType.failure,
+            type: ToastType.error,
           );
         }
       },

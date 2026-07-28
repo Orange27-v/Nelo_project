@@ -16,8 +16,11 @@ class DashboardAppBar extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
 
+    // Leading side only. The avatar starts on the content margin, matching the
+    // cards below it; the trailing side is left flush with the screen edge so
+    // SharedAppBarActions can place its glyphs where every other header does.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.only(left: kScreenPadding),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

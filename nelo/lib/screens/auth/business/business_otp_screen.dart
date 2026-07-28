@@ -99,10 +99,10 @@ class _BusinessOtpScreenState extends State<BusinessOtpScreen> {
           const SizedBox(height: 24),
           OtpResendTimer(
             onResend: () {
-              CustomSnackBar.show(
+              AppToast.show(
                 context,
                 message: 'A new code is on its way.',
-                contentType: ContentType.success,
+                type: ToastType.success,
               );
             },
           ),

@@ -151,10 +151,10 @@ class WithdrawResultScreen extends StatelessWidget {
                 InkWell(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: value));
-                    CustomSnackBar.show(
+                    AppToast.show(
                       context,
                       message: 'Reference copied',
-                      contentType: ContentType.success,
+                      type: ToastType.success,
                     );
                   },
                   child: const Icon(Icons.copy_rounded,

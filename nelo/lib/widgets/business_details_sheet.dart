@@ -27,7 +27,8 @@ class BusinessDetailsSheet extends StatelessWidget {
   }
 
   Future<void> _handleSync(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
+    // Both are reached before this sheet is popped out from under them.
+    final overlay = Overlay.of(context, rootOverlay: true);
     final navigator = Navigator.of(context);
 
     showDialog(
@@ -43,12 +44,7 @@ class BusinessDetailsSheet extends StatelessWidget {
     navigator.pop(); // the loading dialog
     navigator.pop(); // the sheet
 
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Business synced successfully!'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    AppToast.showIn(overlay, message: 'Business synced successfully!');
   }
 
   @override
@@ -281,10 +277,10 @@ class BusinessDetailsSheet extends StatelessWidget {
                   await launchUrl(url);
                 } else {
                   if (!context.mounted) return;
-                  CustomSnackBar.show(
+                  AppToast.show(
                     context,
                     message: 'Could not launch $text',
-                    contentType: ContentType.failure,
+                    type: ToastType.error,
                   );
                 }
               }

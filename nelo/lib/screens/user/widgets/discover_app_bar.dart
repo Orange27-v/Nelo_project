@@ -74,16 +74,23 @@ class _DiscoverAppBarState extends State<DiscoverAppBar> {
       return AppBar(
         backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
-        titleSpacing: widget.onBackToHome != null ? 0 : 16,
-        leadingWidth: widget.onBackToHome != null ? 40 : null,
+        titleSpacing: widget.onBackToHome != null ? 0 : kScreenPadding,
+        // Matches CustomAppBar: the button keeps its 48 tap target, which
+        // already sets the glyph on the content margin, and the inset nudges
+        // it just inside. Squeezing the slot to 40 centred the chevron in 40
+        // and put its ink outside the frame.
+        leadingWidth: widget.onBackToHome != null ? 48 + kHeaderIconInset : null,
         leading: widget.onBackToHome != null
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios,
-                  color: theme.appBarTheme.foregroundColor,
-                  size: 16,
+            ? Padding(
+                padding: const EdgeInsets.only(left: kHeaderIconInset),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.arrow_back_ios,
+                    color: theme.appBarTheme.foregroundColor,
+                    size: 16,
+                  ),
+                  onPressed: widget.onBackToHome!,
                 ),
-                onPressed: widget.onBackToHome!,
               )
             : null,
         centerTitle: false,

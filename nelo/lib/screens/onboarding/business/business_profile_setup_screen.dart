@@ -37,10 +37,10 @@ class _BusinessProfileSetupScreenState
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_category == null) {
-      CustomSnackBar.show(
+      AppToast.show(
         context,
         message: 'Pick the category your business trades in.',
-        contentType: ContentType.warning,
+        type: ToastType.warning,
       );
       return;
     }

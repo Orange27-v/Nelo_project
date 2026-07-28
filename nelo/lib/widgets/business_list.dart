@@ -60,10 +60,10 @@ class _BusinessListState extends State<BusinessList> {
 
           _selectedBusinesses.clear();
 
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: 'Deleted ${deletedBusinesses.length} selected businesses.',
-            contentType: ContentType.success,
+            type: ToastType.success,
           );
         },
       ),
@@ -219,10 +219,10 @@ class _BusinessListState extends State<BusinessList> {
                                 navigator.pop(); // Close the loading modal
 
                                 if (!context.mounted) return;
-                                CustomSnackBar.show(
+                                AppToast.show(
                                   context,
                                   message: 'Waiting business approval',
-                                  contentType: ContentType.success,
+                                  type: ToastType.success,
                                   duration: const Duration(seconds: 2),
                                 );
                               },

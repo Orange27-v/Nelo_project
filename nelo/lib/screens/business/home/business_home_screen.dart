@@ -14,6 +14,9 @@ class BusinessHomeScreen extends StatefulWidget {
   State<BusinessHomeScreen> createState() => _BusinessHomeScreenState();
 }
 
+/// Where everything below the full-bleed header sits.
+const _contentMargin = EdgeInsets.symmetric(horizontal: kScreenPadding);
+
 class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
   late PageController _pageController;
   int _currentIndex = 0;
@@ -46,10 +49,10 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
     return BlocListener<LeadsBloc, LeadsState>(
       listener: (context, state) {
         if (state.message != null) {
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: state.message!,
-            contentType: ContentType.success,
+            type: ToastType.success,
           );
         }
       },
@@ -60,22 +63,36 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
             child: SafeArea(
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(12),
+                // No padding of its own on the two sides the header touches:
+                // it has to reach the screen edge, and start at the top of
+                // the safe area, for its icons to land where the AppBar icons
+                // do on every other screen. The horizontal margin belongs to
+                // the content below it instead.
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const BusinessAppBar(),
                     const SizedBox(height: 32),
-                    const BusinessSummaryCard(),
+                    const Padding(
+                      padding: _contentMargin,
+                      child: BusinessSummaryCard(),
+                    ),
                     const SizedBox(height: 32),
-                    const ContentCard(
-                      title: 'Merchant Actions',
-                      child: BusinessActionGrid(),
+                    const Padding(
+                      padding: _contentMargin,
+                      child: ContentCard(
+                        title: 'Merchant Actions',
+                        child: BusinessActionGrid(),
+                      ),
                     ),
                     const SizedBox(height: 32),
                     _buildLeadsTabs(context),
                     const SizedBox(height: 16),
-                    _buildRecentLeads(context, state),
+                    Padding(
+                      padding: _contentMargin,
+                      child: _buildRecentLeads(context, state),
+                    ),
                   ],
                 ),
               ),
@@ -90,7 +107,9 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      // Inside the scroll view, so the tabs can scroll past the margin
+      // instead of stopping short of it.
+      padding: _contentMargin,
       child: Row(
         children: [
           AnimatedTab(

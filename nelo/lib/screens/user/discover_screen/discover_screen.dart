@@ -205,10 +205,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     navigator.pop();
 
     if (!mounted) return;
-    CustomSnackBar.show(
+    AppToast.show(
       context,
       message: '${business['name']} synced successfully',
-      contentType: ContentType.success,
+      type: ToastType.success,
     );
   }
 
@@ -221,10 +221,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             '${business['name']}?',
         confirmButtonText: 'Yes, Decline',
         onConfirm: () {
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: 'Request declined',
-            contentType: ContentType.help,
+            type: ToastType.info,
           );
         },
       ),

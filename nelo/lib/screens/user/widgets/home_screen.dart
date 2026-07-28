@@ -19,12 +19,21 @@ class HomeScreen extends StatelessWidget {
         automaticallyImplyLeading: false,
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0.0,
-        toolbarHeight: 80,
+        // Default kToolbarHeight, not the 80 this used to set: the header is
+        // 48 tall either way, and the taller bar pushed the settings and bell
+        // icons 12 lower than they sit on every screen reached from here.
+        // The header carries its own margins. Left at the default 16, AppBar
+        // would also reserve 16 on the trailing side, and the settings and
+        // bell icons would end up further in than on every other screen.
+        titleSpacing: 0,
         title: const DashboardAppBar(isVerified: true),
       ),
       body: const SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(12),
+          padding: EdgeInsets.symmetric(
+            horizontal: kScreenPadding,
+            vertical: 12,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

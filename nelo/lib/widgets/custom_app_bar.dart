@@ -71,17 +71,24 @@ class _CustomAppBarState extends State<CustomAppBar> {
       return AppBar(
         backgroundColor: appBarTheme.backgroundColor,
         elevation: 0,
-        titleSpacing: widget.showBackButton ? 0 : 16,
-        leadingWidth: widget.showBackButton ? 40 : null,
+        titleSpacing: widget.showBackButton ? 0 : kScreenPadding,
+        // 48 is the button's own tap target, which already sets the 16pt
+        // glyph on the content margin; the extra inset nudges it just inside.
+        // Squeezing the slot to 40, as this used to, centred the chevron
+        // inside 40 and put its ink 12 from the edge — outside the frame.
+        leadingWidth: widget.showBackButton ? 48 + kHeaderIconInset : null,
         leading: widget.showBackButton
-            ? IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios,
-                  size: 16,
-                  color: appBarTheme.foregroundColor,
+            ? Padding(
+                padding: const EdgeInsets.only(left: kHeaderIconInset),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.arrow_back_ios,
+                    size: 16,
+                    color: appBarTheme.foregroundColor,
+                  ),
+                  onPressed: widget.onBackButtonPressed ??
+                      () => Navigator.of(context).maybePop(),
                 ),
-                onPressed: widget.onBackButtonPressed ??
-                    () => Navigator.of(context).maybePop(),
               )
             : null,
         title: Text(

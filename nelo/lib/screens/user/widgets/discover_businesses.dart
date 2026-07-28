@@ -187,11 +187,11 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
                         navigator.pop(); // Close the loading modal
 
                         if (!context.mounted) return;
-                        CustomSnackBar.show(
+                        AppToast.show(
                           context,
                           message:
                               'Syncing with ${business['name']} successfully!',
-                          contentType: ContentType.success,
+                          type: ToastType.success,
                           duration: const Duration(seconds: 2),
                         );
                       },

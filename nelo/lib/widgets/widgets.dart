@@ -7,7 +7,7 @@ export 'confirmation_sheet.dart';
 export 'content_card.dart';
 export 'custom_app_bar.dart';
 export 'custom_button.dart';
-export 'custom_snackbar.dart';
+export 'app_toast.dart';
 export 'custom_text_field.dart';
 export 'dot_indicator.dart';
 export 'delete_account_sheet.dart';

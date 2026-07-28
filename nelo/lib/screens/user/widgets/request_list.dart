@@ -61,10 +61,10 @@ class _RequestListState extends State<RequestList> {
           });
           _selectedRequests.clear(); // Clear selection after deletion
 
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: 'Deleted ${deletedRequests.length} selected requests.',
-            contentType: ContentType.success,
+            type: ToastType.success,
           );
         },
       ),
@@ -164,10 +164,10 @@ class _RequestListState extends State<RequestList> {
             navigator.pop();
 
             if (!context.mounted) return;
-            CustomSnackBar.show(
+            AppToast.show(
               context,
               message: 'Business contact successfully synced to contact',
-              contentType: ContentType.success,
+              type: ToastType.success,
             );
           },
         ),
@@ -182,10 +182,10 @@ class _RequestListState extends State<RequestList> {
                     'Are you sure you want to decline this sync request from ${request['name']}?',
                 confirmButtonText: 'Yes, Decline',
                 onConfirm: () {
-                  CustomSnackBar.show(
+                  AppToast.show(
                     context,
                     message: 'Business contact successfully Declined',
-                    contentType: ContentType.failure,
+                    type: ToastType.error,
                   );
                 },
               ),

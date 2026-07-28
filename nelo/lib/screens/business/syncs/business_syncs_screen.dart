@@ -328,10 +328,10 @@ class _BusinessSyncsScreenState extends State<BusinessSyncsScreen>
     navigator.pop();
 
     if (!context.mounted) return;
-    CustomSnackBar.show(
+    AppToast.show(
       context,
       message: 'Sync flagged successfully for: $reason',
-      contentType: ContentType.success,
+      type: ToastType.success,
     );
   }
 
@@ -349,10 +349,10 @@ class _BusinessSyncsScreenState extends State<BusinessSyncsScreen>
             'Are you sure you want to decline this request from ${sync['name']}?',
         confirmButtonText: 'Yes, Decline',
         onConfirm: () {
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: 'Request declined',
-            contentType: ContentType.help,
+            type: ToastType.info,
           );
         },
       ),
@@ -369,10 +369,10 @@ class _BusinessSyncsScreenState extends State<BusinessSyncsScreen>
             'Are you sure you want to cancel your request to ${sync['name']}?',
         confirmButtonText: 'Yes, Cancel',
         onConfirm: () {
-          CustomSnackBar.show(
+          AppToast.show(
             context,
             message: 'Request cancelled',
-            contentType: ContentType.help,
+            type: ToastType.info,
           );
         },
       ),

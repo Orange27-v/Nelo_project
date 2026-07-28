@@ -24,90 +24,99 @@ class BusinessAppBar extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const BusinessProfileScreen(),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Stack(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colorScheme.outlineVariant,
-                            width: 2,
-                          ),
-                        ),
-                        child: const CircleAvatar(
-                          radius: 20,
-                          backgroundImage: AssetImage(
-                            'assets/images/profile_placeholder.png',
-                          ),
-                        ),
-                      ),
-                      VerificationBadge(
-                        isVerified: isVerified,
-                        size: 12,
-                        bottom: 0,
-                        right: 0,
-                      ),
-                    ],
+    // This header scrolls with the page rather than sitting in an AppBar, so
+    // it has to reproduce what an AppBar would give it: kToolbarHeight, which
+    // centres the icons where every other screen's icons sit, and no trailing
+    // padding, which lets SharedAppBarActions place its glyphs on the same
+    // edge. Its screen keeps the horizontal margin off the scroll view and
+    // pads its content instead so this row stays full-bleed.
+    return SizedBox(
+      height: kToolbarHeight,
+      child: Padding(
+        padding: const EdgeInsets.only(left: kScreenPadding),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const BusinessProfileScreen(),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                child: Row(
+                  children: [
+                    Stack(
                       children: [
-                        Text(
-                          businessName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyLarge?.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.onSurface,
+                        Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: colorScheme.outlineVariant,
+                              width: 2,
+                            ),
+                          ),
+                          child: const CircleAvatar(
+                            radius: 20,
+                            backgroundImage: AssetImage(
+                              'assets/images/profile_placeholder.png',
+                            ),
                           ),
                         ),
-                        Text(
-                          isVerified
-                              ? 'Verified business'
-                              : 'Get verified to grow',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontSize: 12,
-                            color:
-                                colorScheme.onSurface.withValues(alpha: 0.5),
-                          ),
+                        VerificationBadge(
+                          isVerified: isVerified,
+                          size: 12,
+                          bottom: 0,
+                          right: 0,
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            businessName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyLarge?.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                          Text(
+                            isVerified
+                                ? 'Verified business'
+                                : 'Get verified to grow',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontSize: 12,
+                              color:
+                                  colorScheme.onSurface.withValues(alpha: 0.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          SharedAppBarActions(
-            onSettingsTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const BusinessSettingsScreen(),
+            SharedAppBarActions(
+              onSettingsTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const BusinessSettingsScreen(),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

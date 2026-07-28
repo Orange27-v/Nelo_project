@@ -23,6 +23,36 @@ const double kMinWithdrawal = 500;
 /// Largest single payout, in naira.
 const double kMaxWithdrawal = 30000;
 
+/// The content margin every screen is laid out on.
+///
+/// Cards, lists, titles and headers all start here, so a card on the home
+/// screen lines up with the same card on the wallet screen and with the icons
+/// in the header above it.
+const double kScreenPadding = 16.0;
+
+/// Extra inset for header icons, on top of the optical margin their tap
+/// target already provides.
+///
+/// A 48 tap target around a 16 glyph puts the glyph exactly on
+/// [kScreenPadding]. That reads as flush with the edge, so the glyphs are
+/// nudged this much further in — which also brings the notification badge,
+/// which overhangs the bell, back to sitting on the margin instead of past it.
+const double kHeaderIconInset = 4.0;
+
+/// Where the leading header glyph — the back chevron — sits, measured from
+/// the screen edge.
+const double kHeaderIconEdge = kScreenPadding + kHeaderIconInset;
+
+/// The trailing cluster sits a little further in than the back chevron.
+///
+/// Two glyphs side by side read heavier than one, and the unread badge
+/// overhangs the bell, so the settings and notification icons need the extra
+/// breathing room the chevron does not.
+const double kHeaderActionInset = kHeaderIconInset + 3;
+
+/// Where the trailing header glyphs sit, measured from the screen edge.
+const double kHeaderActionEdge = kScreenPadding + kHeaderActionInset;
+
 /// Reward for one verified connection, in naira.
 const double kSyncRewardAmount = 25;
 

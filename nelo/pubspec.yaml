@@ -44,7 +44,6 @@ dependencies:
   url_launcher: ^6.3.1
   skeletonizer: ^2.0.0
   permission_handler: ^11.0.1
-  awesome_snackbar_content: ^0.1.4
   emoji_picker_flutter: ^1.6.4
   cached_network_image: ^3.2.3
   intl_phone_field: ^3.2.0
