@@ -1,136 +1,212 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:nelo/logic/blocs/leads/leads_event.dart';
-import 'package:nelo/logic/blocs/leads/leads_state.dart';
+import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/repositories/business_repository.dart';
+import 'package:nelo/models/lead.dart';
 
+sealed class LeadsEvent extends Equatable {
+  const LeadsEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+/// Search for customers this business may ask.
+class LeadsRequested extends LeadsEvent {
+  const LeadsRequested({
+    this.search,
+    this.state,
+    this.lga,
+    this.interests,
+    this.activeWithinDays,
+  });
+
+  final String? search;
+  final String? state;
+  final String? lga;
+  final List<String>? interests;
+  final int? activeWithinDays;
+
+  @override
+  List<Object?> get props => [search, state, lga, interests, activeWithinDays];
+}
+
+class LeadSelectionToggled extends LeadsEvent {
+  const LeadSelectionToggled(this.leadId);
+
+  final int leadId;
+
+  @override
+  List<Object?> get props => [leadId];
+}
+
+class LeadSelectionCleared extends LeadsEvent {
+  const LeadSelectionCleared();
+}
+
+/// Ask everybody currently selected.
+class SelectedLeadsSynced extends LeadsEvent {
+  const SelectedLeadsSynced();
+}
+
+class LeadsResultCleared extends LeadsEvent {
+  const LeadsResultCleared();
+}
+
+enum LeadsStatus { initial, loading, ready, failed }
+
+class LeadsState extends Equatable {
+  const LeadsState({
+    this.status = LeadsStatus.initial,
+    this.leads = const [],
+    this.selected = const {},
+    this.isSubmitting = false,
+    this.result,
+    this.message,
+  });
+
+  final LeadsStatus status;
+  final List<Lead> leads;
+
+  /// Ids rather than objects, so a refreshed list does not silently drop a
+  /// selection or, worse, keep a stale copy of somebody who has since paused
+  /// their earnings.
+  final Set<int> selected;
+
+  final bool isSubmitting;
+
+  /// The outcome of the last bulk ask, for the sheet that explains it.
+  final BulkSyncResult? result;
+
+  final String? message;
+
+  bool get isLoading => status == LeadsStatus.loading;
+
+  bool get hasLoaded => status == LeadsStatus.ready;
+
+  bool get hasSelection => selected.isNotEmpty;
+
+  LeadsState copyWith({
+    LeadsStatus? status,
+    List<Lead>? leads,
+    Set<int>? selected,
+    bool? isSubmitting,
+    BulkSyncResult? result,
+    String? message,
+  }) =>
+      LeadsState(
+        status: status ?? this.status,
+        leads: leads ?? this.leads,
+        selected: selected ?? this.selected,
+        isSubmitting: isSubmitting ?? this.isSubmitting,
+        // Both cleared rather than carried: a result re-shown on the next
+        // state change would reopen a sheet somebody already dismissed.
+        result: result,
+        message: message,
+      );
+
+  @override
+  List<Object?> get props =>
+      [status, leads, selected, isSubmitting, result, message];
+}
+
+/// Lead search and bulk syncing.
+///
+/// Every lead here has already been filtered by the consent boundary — the
+/// server only returns customers whose chosen categories overlap this
+/// merchant's audience — so the filters below narrow that set and can never
+/// widen it. No lead carries a phone number, and the merchant does not get one
+/// until a customer accepts.
 class LeadsBloc extends Bloc<LeadsEvent, LeadsState> {
-  LeadsBloc() : super(const LeadsState()) {
-    on<LoadLeads>(_onLoadLeads);
-    on<SyncLead>(_onSyncLead);
-    on<DeclineLead>(_onDeclineLead);
-    on<FlagLead>(_onFlagLead);
-    on<CancelSentLead>(_onCancelSentLead);
+  LeadsBloc({required BusinessRepository business})
+      : _business = business,
+        super(const LeadsState()) {
+    on<LeadsRequested>(_onRequested);
+    on<LeadSelectionToggled>(_onToggled);
+    on<LeadSelectionCleared>(
+      (_, emit) => emit(state.copyWith(selected: const {})),
+    );
+    on<SelectedLeadsSynced>(_onSynced);
+    on<LeadsResultCleared>((_, emit) => emit(state.copyWith()));
   }
 
-  void _onLoadLeads(LoadLeads event, Emitter<LeadsState> emit) {
+  final BusinessRepository _business;
+
+  Future<void> _onRequested(
+    LeadsRequested event,
+    Emitter<LeadsState> emit,
+  ) async {
     emit(state.copyWith(status: LeadsStatus.loading));
-    
-    final sent = [
-      {
-        'name': 'Gadget Galaxy',
-        'category': 'Electronics',
-        'time': 'Sent 2h ago',
-        'image': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
-        'isVerified': true,
-      },
-      {
-        'name': 'Wellness Pharmacy',
-        'category': 'Health',
-        'time': 'Sent 1d ago',
-        'image': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80',
-        'isVerified': true,
-      },
-    ];
 
-    final received = [
-      {
-        'name': 'Chidi Azuike',
-        'category': 'Tech Lead',
-        'time': 'Received 15m ago',
-        'image': 'https://i.pravatar.cc/150?u=chidi',
-        'isVerified': true,
-      },
-      {
-        'name': 'Sarah Alabi',
-        'category': 'Retailer',
-        'time': 'Received 1h ago',
-        'image': 'https://i.pravatar.cc/150?u=sarah',
-        'isVerified': false,
-      },
-    ];
+    try {
+      final leads = await _business.leads(
+        search: event.search,
+        state: event.state,
+        lga: event.lga,
+        interests: event.interests,
+        activeWithinDays: event.activeWithinDays,
+      );
 
-    final synced = [
-      {
-        'name': 'Jessica Pearson',
-        'category': 'Legal Consultant',
-        'time': 'Synced 3h ago',
-        'image': 'https://i.pravatar.cc/150?u=jessica',
-        'isVerified': true,
-        'isFlagged': true,
-      },
-      {
-        'name': 'Louis Litt',
-        'category': 'Financial Analyst',
-        'time': 'Synced 2d ago',
-        'image': 'https://i.pravatar.cc/150?u=louis',
-        'isVerified': true,
-        'isFlagged': false,
-      },
-    ];
+      final ids = leads.map((lead) => lead.id).toSet();
 
-    emit(state.copyWith(
-      status: LeadsStatus.loaded,
-      sentLeads: sent,
-      receivedLeads: received,
-      syncedLeads: synced,
-    ));
+      emit(state.copyWith(
+        status: LeadsStatus.ready,
+        leads: leads,
+        // Anybody who fell out of the new results is no longer selectable,
+        // and keeping them selected would send a request the merchant can no
+        // longer see themselves choosing.
+        selected: state.selected.intersection(ids),
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(
+        status: state.hasLoaded ? LeadsStatus.ready : LeadsStatus.failed,
+        message: error.message,
+      ));
+    }
   }
 
-  Future<void> _onSyncLead(SyncLead event, Emitter<LeadsState> emit) async {
-    emit(state.copyWith(status: LeadsStatus.syncing));
-    await Future.delayed(const Duration(seconds: 1));
-    
-    final updatedReceived = List<Map<String, dynamic>>.from(state.receivedLeads)
-      ..removeWhere((l) => l['name'] == event.lead['name']);
-    
-    final updatedSynced = List<Map<String, dynamic>>.from(state.syncedLeads)
-      ..add({
-        ...event.lead,
-        'time': 'Synced just now',
-      });
+  void _onToggled(LeadSelectionToggled event, Emitter<LeadsState> emit) {
+    final selected = Set<int>.from(state.selected);
 
-    emit(state.copyWith(
-      status: LeadsStatus.loaded,
-      receivedLeads: updatedReceived,
-      syncedLeads: updatedSynced,
-      message: '${event.lead['name']} synced successfully',
-    ));
+    if (!selected.remove(event.leadId)) selected.add(event.leadId);
+
+    emit(state.copyWith(selected: selected));
   }
 
-  void _onDeclineLead(DeclineLead event, Emitter<LeadsState> emit) {
-    final updatedReceived = List<Map<String, dynamic>>.from(state.receivedLeads)
-      ..removeWhere((l) => l['name'] == event.lead['name']);
+  Future<void> _onSynced(
+    SelectedLeadsSynced event,
+    Emitter<LeadsState> emit,
+  ) async {
+    if (state.selected.isEmpty) return;
 
-    emit(state.copyWith(
-      receivedLeads: updatedReceived,
-      message: 'Request declined',
-    ));
-  }
+    emit(state.copyWith(isSubmitting: true));
 
-  Future<void> _onFlagLead(FlagLead event, Emitter<LeadsState> emit) async {
-    emit(state.copyWith(status: LeadsStatus.syncing));
-    await Future.delayed(const Duration(seconds: 1));
-    
-    final updatedSynced = state.syncedLeads.map((l) {
-      if (l['name'] == event.lead['name']) {
-        return {...l, 'isFlagged': true};
-      }
-      return l;
-    }).toList();
+    try {
+      final result = await _business.syncLeads(state.selected.toList());
 
-    emit(state.copyWith(
-      status: LeadsStatus.loaded,
-      syncedLeads: updatedSynced,
-      message: 'Lead flagged successfully for: ${event.reason}',
-    ));
-  }
-
-  void _onCancelSentLead(CancelSentLead event, Emitter<LeadsState> emit) {
-    final updatedSent = List<Map<String, dynamic>>.from(state.sentLeads)
-      ..removeWhere((l) => l['name'] == event.lead['name']);
-
-    emit(state.copyWith(
-      sentLeads: updatedSent,
-      message: 'Request cancelled',
-    ));
+      emit(state.copyWith(
+        isSubmitting: false,
+        result: result,
+        // Only the ones that went are cleared. A lead that was skipped stays
+        // selected so the merchant can act on the reason rather than hunting
+        // for them again in the list.
+        selected: state.selected
+            .where((id) => result.skipped.any((s) => s.userId == id))
+            .toSet(),
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        message: switch (error) {
+          InsufficientFundsException(:final available) =>
+            'Your balance is ${available.formatGrouped()} — top up before '
+                'syncing with more customers.',
+          ValidationException() =>
+            'None of those could be asked. Check your audience and try again.',
+          NetworkException() => 'No connection. Nothing has been sent.',
+          _ => error.message,
+        },
+      ));
+    }
   }
 }

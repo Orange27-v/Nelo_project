@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelo/data/repositories/sync_repository.dart';
-import 'package:nelo/models/business_card.dart';
 import 'package:nelo/models/connection.dart';
 import 'package:nelo/models/money.dart';
 import 'package:nelo/models/sync_request.dart';
@@ -128,7 +127,7 @@ class _StubSyncs implements SyncRepository {
         initiator: 'customer',
         awaitingYou: false,
         requestedAt: DateTime.now(),
-        business: const BusinessCard(
+        counterparty: const SyncParty(
           id: 7,
           name: 'Emeka Fashions',
           category: 'Fashion',

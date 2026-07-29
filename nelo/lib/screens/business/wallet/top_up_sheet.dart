@@ -120,7 +120,7 @@ class _TopUpSheetState extends State<TopUpSheet> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Each sync costs ${price.format()}. Funds are spent as '
+                'Each sync costs ${price.formatGrouped()}. Funds are spent as '
                 'customers accept, and are never paid back out.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

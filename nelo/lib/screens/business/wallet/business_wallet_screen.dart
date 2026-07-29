@@ -95,10 +95,10 @@ class _BusinessWalletScreenState extends State<BusinessWalletScreen>
       ),
       builder: (context, state) => Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
-        appBar: CustomAppBar(
+        appBar: const CustomAppBar(
           title: 'Wallet',
           showBackButton: false,
-          actions: const [BusinessAppBarActions()],
+          actions: [BusinessAppBarActions()],
         ),
         floatingActionButton: FloatingActionButton(
           heroTag: 'business_wallet_fab',
@@ -225,7 +225,7 @@ class _BusinessBalance extends StatelessWidget {
               Expanded(
                 child: _Figure(
                   label: 'Held for open syncs',
-                  value: wallet.held.format(),
+                  value: wallet.held.formatGrouped(),
                 ),
               ),
               Expanded(
@@ -249,7 +249,7 @@ class _BusinessBalance extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Add funds to keep syncing — each sync costs '
-                    '${wallet.syncPrice.format()}.',
+                    '${wallet.syncPrice.formatGrouped()}.',
                     style: theme.textTheme.labelSmall
                         ?.copyWith(color: onPrimary.withValues(alpha: 0.85)),
                   ),

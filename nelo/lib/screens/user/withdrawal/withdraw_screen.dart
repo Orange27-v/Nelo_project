@@ -68,13 +68,13 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     final summary = state.summary;
 
     if (_amount < summary.minWithdrawal) {
-      return 'Minimum withdrawal is ${summary.minWithdrawal.format()}';
+      return 'Minimum withdrawal is ${summary.minWithdrawal.formatGrouped()}';
     }
     if (_amount > summary.maxWithdrawal) {
-      return 'Maximum per withdrawal is ${summary.maxWithdrawal.format()}';
+      return 'Maximum per withdrawal is ${summary.maxWithdrawal.formatGrouped()}';
     }
     if (_amount > summary.available) {
-      return 'You only have ${summary.available.format()} available';
+      return 'You only have ${summary.available.formatGrouped()} available';
     }
 
     return null;
@@ -119,8 +119,8 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                       Center(
                         child: Text(
                           error ??
-                              '${state.summary.minWithdrawal.format()} – '
-                                  '${state.summary.maxWithdrawal.format()} '
+                              '${state.summary.minWithdrawal.formatGrouped()} – '
+                                  '${state.summary.maxWithdrawal.formatGrouped()} '
                                   'per withdrawal · No fees',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -152,7 +152,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: CustomButton.primary(
                     text: _amount.isPositive
-                        ? 'Withdraw ${_amount.format()}'
+                        ? 'Withdraw ${_amount.formatGrouped()}'
                         : 'Withdraw',
                     onPressed: _canWithdraw(state)
                         ? () => WithdrawConfirmSheet.show(
@@ -292,7 +292,7 @@ class _AmountPanel extends StatelessWidget {
           if (state.summary.pending.isPositive) ...[
             const SizedBox(height: 4),
             Text(
-              '${state.summary.pending.format()} clears once each connection '
+              '${state.summary.pending.formatGrouped()} clears once each connection '
               'has held for its window',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
@@ -342,7 +342,7 @@ class _PresetGrid extends StatelessWidget {
       children: [
         ...presets.map(
           (value) =>
-              _Chip(label: value.format(), onTap: () => onSelect(value)),
+              _Chip(label: value.formatGrouped(), onTap: () => onSelect(value)),
         ),
         if (showAll)
           _Chip(

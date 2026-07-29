@@ -304,6 +304,65 @@ export default function HeroSection({ activeMode = 'customer', onOpenDownloadMod
 
         </div>
 
+        {/* ── Real App Screen Showcase ── */}
+        <div className="mt-16 sm:mt-20">
+          {/* Label */}
+          <div className="text-center mb-8">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/8 border border-slate-950/12 text-slate-950 text-xs font-bold uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" />
+              Live App Screenshots
+            </span>
+          </div>
+
+          {/* 3 phones in a row */}
+          <div className="flex items-end justify-center gap-4 sm:gap-6 lg:gap-10">
+
+            {/* Left phone — Discover (slightly lower) */}
+            <div className="relative w-[130px] sm:w-[180px] lg:w-[220px] mb-4 drop-shadow-xl transition-transform duration-300 hover:-translate-y-2">
+              <Image
+                src="/nelo_mockup_discover.png"
+                alt="NELO Discover Screen — find local businesses"
+                width={680}
+                height={940}
+                className="w-full h-auto object-contain"
+              />
+              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-center whitespace-nowrap">
+                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Discover</span>
+              </div>
+            </div>
+
+            {/* Center phone — Wallet (raised / hero position) */}
+            <div className="relative w-[150px] sm:w-[210px] lg:w-[260px] drop-shadow-2xl transition-transform duration-300 hover:-translate-y-2 z-10">
+              <Image
+                src="/nelo_mockup_wallet.png"
+                alt="NELO Wallet Screen — ₦18,450 earned balance"
+                width={760}
+                height={1040}
+                className="w-full h-auto object-contain"
+                priority
+              />
+              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-center whitespace-nowrap">
+                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Wallet</span>
+              </div>
+            </div>
+
+            {/* Right phone — Profile (slightly lower) */}
+            <div className="relative w-[130px] sm:w-[180px] lg:w-[220px] mb-4 drop-shadow-xl transition-transform duration-300 hover:-translate-y-2">
+              <Image
+                src="/nelo_mockup_profile.png"
+                alt="NELO Profile Screen — your syncs and earnings"
+                width={680}
+                height={940}
+                className="w-full h-auto object-contain"
+              />
+              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-center whitespace-nowrap">
+                <span className="text-[9px] sm:text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Profile</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
       </div>
     </section>
   );

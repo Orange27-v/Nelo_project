@@ -13,14 +13,14 @@ import 'package:nelo/logic/blocs/app/app_state.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_bloc.dart';
 import 'package:nelo/logic/blocs/business/business_bloc.dart';
+import 'package:nelo/logic/blocs/business/business_home_bloc.dart';
+import 'package:nelo/logic/blocs/business/business_syncs_bloc.dart';
+import 'package:nelo/logic/blocs/business/stories_bloc.dart';
 import 'package:nelo/logic/blocs/home/home_bloc.dart';
-import 'package:nelo/logic/blocs/business/business_event.dart';
 import 'package:nelo/logic/blocs/leads/leads_bloc.dart';
-import 'package:nelo/logic/blocs/leads/leads_event.dart';
 import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
 import 'package:nelo/logic/blocs/sync/sync_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_bloc.dart';
-import 'package:nelo/logic/blocs/user/user_event.dart';
 import 'package:nelo/logic/blocs/wallet/business_wallet_bloc.dart';
 import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
 import 'package:nelo/screens/auth/business/business_auth_flow.dart';
@@ -33,6 +33,7 @@ import 'package:nelo/screens/shared/bootstrap_error_screen.dart';
 import 'package:nelo/screens/shared/splash_screen.dart';
 import 'package:nelo/screens/user/dashboard/dashboard_screen.dart';
 import 'package:nelo/services/device_contacts.dart';
+import 'package:nelo/services/tus_uploader.dart';
 
 class NeloApp extends StatefulWidget {
   const NeloApp({super.key});
@@ -63,6 +64,10 @@ class _NeloAppState extends State<NeloApp> {
   /// Injected rather than reached for statically so a test can prove the sync
   /// flow without a real phone attached.
   final DeviceContacts _contacts = const FlutterDeviceContacts();
+
+  /// Resumable uploads go straight to Bunny — a forty-megabyte video has no
+  /// business passing through our own server.
+  final TusUploader _uploader = TusUploader();
   late final WalletRepository _wallets = WalletRepository(api: _api);
   late final AppBloc _appBloc = AppBloc(sessions: _sessions)
     ..add(const AppStarted());
@@ -118,10 +123,24 @@ class _NeloAppState extends State<NeloApp> {
           BlocProvider(
             create: (_) => BusinessWalletBloc(business: _business),
           ),
-          BlocProvider(create: (_) => UserBloc()..add(LoadUserProfile())),
           BlocProvider(
-              create: (_) => BusinessBloc()..add(LoadBusinessProfile())),
-          BlocProvider(create: (_) => LeadsBloc()..add(LoadLeads())),
+            create: (_) =>
+                UserBloc(onboarding: _onboarding, sessions: _sessions),
+          ),
+          BlocProvider(
+            create: (_) =>
+                BusinessBloc(business: _business, sessions: _sessions),
+          ),
+          BlocProvider(
+            create: (_) =>
+                StoriesBloc(business: _business, uploader: _uploader),
+          ),
+          BlocProvider(create: (_) => LeadsBloc(business: _business)),
+          BlocProvider(create: (_) => BusinessHomeBloc(business: _business)),
+          BlocProvider(
+            create: (_) =>
+                BusinessSyncsBloc(business: _business, contacts: _contacts),
+          ),
         ],
         child: MaterialApp(
           title: 'Nelo',

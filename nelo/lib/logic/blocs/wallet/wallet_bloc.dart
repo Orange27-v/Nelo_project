@@ -143,8 +143,8 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
   /// "could not withdraw".
   String _readable(ApiException error) => switch (error) {
         InsufficientFundsException(:final available, :final shortfall) =>
-          'You have ${available.format()} available — '
-              '${shortfall.format()} short.',
+          'You have ${available.formatGrouped()} available — '
+              '${shortfall.formatGrouped()} short.',
         ConflictException(:final code, :final message) => switch (code) {
             'below_minimum' => 'That is below the minimum withdrawal. $message',
             'above_maximum' =>

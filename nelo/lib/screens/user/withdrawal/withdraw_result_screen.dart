@@ -27,14 +27,14 @@ class WithdrawResultScreen extends StatelessWidget {
     final (title, body) = payout.underReview
         ? (
             'Withdrawal received',
-            '${payout.amount.format()} is being checked before it is sent to '
+            '${payout.amount.formatGrouped()} is being checked before it is sent to '
                 '${account.bankName} ${account.maskedNumber}. Larger '
                 'withdrawals get a second look — you will be told as soon as '
                 'it goes.',
           )
         : (
             'Withdrawal sent',
-            '${payout.amount.format()} is on its way to ${account.bankName} '
+            '${payout.amount.formatGrouped()} is on its way to ${account.bankName} '
                 '${account.maskedNumber}.',
           );
 
@@ -82,7 +82,7 @@ class WithdrawResultScreen extends StatelessWidget {
                         children: [
                           _Row(
                             label: 'Amount',
-                            value: payout.amount.format(),
+                            value: payout.amount.formatGrouped(),
                           ),
                           const Divider(height: 24),
                           _Row(label: 'To', value: account.accountName),

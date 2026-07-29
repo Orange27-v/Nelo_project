@@ -232,7 +232,7 @@ class _SyncsScreenState extends State<SyncsScreen> {
     final changed = await ContactSyncModal.accept(
       context,
       requestId: request.id,
-      businessName: request.business.name,
+      businessName: request.counterparty.name,
     );
 
     if (changed == true && mounted) _refresh();
@@ -243,7 +243,7 @@ class _SyncsScreenState extends State<SyncsScreen> {
   /// and the confirmation should say which one is happening.
   void _withdraw(SyncRequest request, SyncCardVariant variant) {
     final isIncoming = variant == SyncCardVariant.received;
-    final name = request.business.name;
+    final name = request.counterparty.name;
     final bloc = context.read<SyncBloc>();
 
     AppBottomSheet.show(
@@ -289,7 +289,7 @@ class _SyncsScreenState extends State<SyncsScreen> {
 
     final message = preview.forfeitsReward
         ? 'Unsyncing $name removes them from your contacts. Your '
-            '${preview.amount.format()} for this connection has not cleared '
+            '${preview.amount.formatGrouped()} for this connection has not cleared '
             'yet, so you will lose it.'
         : 'Unsync from $name? They will be removed from your contacts.';
 

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Business\HomeController;
+use App\Http\Controllers\Api\V1\Business\InsightsController;
 use App\Http\Controllers\Api\V1\Business\LeadController;
 use App\Http\Controllers\Api\V1\Business\ProfileController;
 use App\Http\Controllers\Api\V1\Business\StoryController;
@@ -25,6 +27,13 @@ Route::middleware(['auth:sanctum', 'profile:business'])
         // --- Leads ----------------------------------------------------------
         // Search never returns a phone number. It is released at acceptance
         // and nowhere else — see DiscloseContact.
+        /*
+         * The dashboard, in one call. Four round trips before a merchant sees
+         * their balance is several seconds of blank screen on a Nigerian
+         * mobile network.
+         */
+        Route::get('home', HomeController::class);
+
         Route::get('leads', [LeadController::class, 'index']);
 
         // Rate limited: doc.md:1928 asks for a visible ceiling rather than a
@@ -54,6 +63,12 @@ Route::middleware(['auth:sanctum', 'profile:business'])
         // --- Stories --------------------------------------------------------
         // Video is uploaded straight to Bunny over TUS; only the intent comes
         // from here. Images are proxied — see StoryController.
+        /*
+         * What actually happened, over a chosen window. Every figure is
+         * counted from a table — this screen used to generate its own.
+         */
+        Route::get('insights', InsightsController::class);
+
         Route::get('stories', [StoryController::class, 'index']);
         Route::post('stories/upload-intent', [StoryController::class, 'uploadIntent']);
         Route::post('stories/image', [StoryController::class, 'uploadImage']);

@@ -130,7 +130,7 @@ class _Entry extends StatelessWidget {
             ),
           ),
           Text(
-            entry.amount.format(),
+            entry.amount.formatGrouped(),
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.bold,
               // Struck through rather than removed: it is what the rule cost,

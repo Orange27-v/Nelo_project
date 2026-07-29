@@ -101,10 +101,13 @@ class Money extends Equatable implements Comparable<Money> {
     return '$sign${absolute ~/ 100}.${(absolute % 100).toString().padLeft(2, '0')}';
   }
 
-  /// For display: "₦25" when whole, "₦25.50" when not.
+  /// "₦25" when whole, "₦25.50" when not — ungrouped.
   ///
-  /// Matches `Money::format()` on the server, so an amount reads the same in the
-  /// app, in an admin screen and in a log line.
+  /// Matches `Money::format()` on the server byte for byte, so an amount reads
+  /// the same in a log line here and in an admin screen there. That parity is
+  /// the only reason it exists: prefer [formatGrouped] on anything a person
+  /// reads, because "₦12000" on a withdraw button is a figure somebody has to
+  /// count digits to trust.
   String format() {
     final naira = toNaira();
 

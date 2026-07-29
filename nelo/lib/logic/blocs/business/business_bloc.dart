@@ -1,131 +1,136 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
-import 'package:nelo/logic/blocs/business/business_event.dart';
-import 'package:nelo/logic/blocs/business/business_state.dart';
-import 'package:nelo/models/insights.dart';
+import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/repositories/business_repository.dart';
+import 'package:nelo/data/repositories/session_repository.dart';
 
+import 'business_event.dart';
+import 'business_state.dart';
+
+export 'business_event.dart';
+export 'business_state.dart';
+
+/// The merchant's profile and insights.
+///
+/// The insights used to be generated here — 12,400 reach, 72% accepted, three
+/// named reels, all scaled off a hardcoded monthly baseline. They are now
+/// counted from tables on the server, and where the data does not exist the
+/// answer is empty rather than plausible. A merchant deciding how much to
+/// spend on the strength of invented figures is the worst possible use of a
+/// made-up number.
 class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
-  BusinessBloc() : super(const BusinessState()) {
-    on<LoadBusinessProfile>(_onLoadBusinessProfile);
-    on<UpdateBusinessCategory>(_onUpdateBusinessCategory);
-    on<LoadBusinessInsights>(_onLoadInsights);
+  BusinessBloc({
+    required BusinessRepository business,
+    required SessionRepository sessions,
+  })  : _business = business,
+        _sessions = sessions,
+        super(const BusinessState()) {
+    on<BusinessProfileRequested>(_onRequested);
     on<InsightsPeriodChanged>(_onPeriodChanged);
+    on<BusinessProfileSubmitted>(_onProfileSubmitted);
+    on<BusinessAudienceSubmitted>(_onAudienceSubmitted);
+    on<BusinessMessageCleared>((_, emit) => emit(state.copyWith()));
   }
 
-  void _onLoadBusinessProfile(
-      LoadBusinessProfile event, Emitter<BusinessState> emit) {
-    emit(state.copyWith(status: BusinessStatus.loading));
-    emit(_withInsights(
-      state.copyWith(
-        status: BusinessStatus.loaded,
-        businessName: 'Chinedu Global Ventures',
-        category: 'Logistics',
-        location: 'Enugu, Nigeria',
-      ),
-      state.period,
-    ));
+  final BusinessRepository _business;
+  final SessionRepository _sessions;
+
+  Future<void> _onRequested(
+    BusinessProfileRequested event,
+    Emitter<BusinessState> emit,
+  ) async {
+    if (!event.silent) emit(state.copyWith(status: BusinessStatus.loading));
+
+    // The profile itself is already in hand from the session restore, so the
+    // screen can draw immediately and fill in the figures when they land.
+    final session = _sessions.current;
+
+    try {
+      final insights =
+          await _business.insights(periodDays: state.period.days);
+
+      emit(state.copyWith(
+        status: BusinessStatus.ready,
+        business: session?.business,
+        insights: insights,
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(
+        status: state.hasLoaded ? BusinessStatus.ready : BusinessStatus.failed,
+        business: session?.business,
+        message: error.message,
+      ));
+    }
   }
 
-  void _onUpdateBusinessCategory(
-      UpdateBusinessCategory event, Emitter<BusinessState> emit) {
-    emit(state.copyWith(category: event.category));
-  }
-
-  void _onLoadInsights(LoadBusinessInsights event, Emitter<BusinessState> emit) {
-    emit(_withInsights(state, state.period));
-  }
-
-  void _onPeriodChanged(
-      InsightsPeriodChanged event, Emitter<BusinessState> emit) {
+  Future<void> _onPeriodChanged(
+    InsightsPeriodChanged event,
+    Emitter<BusinessState> emit,
+  ) async {
     if (event.period == state.period) return;
-    emit(_withInsights(state, event.period));
+
+    // The window changes immediately so the selector responds, and the
+    // figures follow. Showing last month's numbers under a "7 days" label,
+    // even for a moment, is worse than a spinner.
+    emit(state.copyWith(period: event.period, status: BusinessStatus.loading));
+
+    try {
+      emit(state.copyWith(
+        status: BusinessStatus.ready,
+        insights: await _business.insights(periodDays: event.period.days),
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(
+        status: BusinessStatus.failed,
+        message: error.message,
+      ));
+    }
   }
 
-  // --- figures ------------------------------------------------------------
-  // Still generated locally, but they now live behind the bloc instead of
-  // inside the screen, and they are scaled off a 30-day baseline so changing
-  // the window genuinely changes the numbers. Replace the body of
-  // [_withInsights] when the analytics endpoint lands.
+  Future<void> _onProfileSubmitted(
+    BusinessProfileSubmitted event,
+    Emitter<BusinessState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
 
-  static BusinessState _withInsights(BusinessState base, InsightsPeriod period) {
-    final factor = period.days / 30;
-    int scale(int monthly) => (monthly * factor).round();
+    try {
+      final session = await _business.updateProfile(
+        name: event.name,
+        category: event.category,
+        tagline: event.tagline,
+        description: event.description,
+        email: event.email,
+        phone: event.phone,
+        address: event.address,
+        state: event.state,
+        lga: event.lga,
+        workingHours: event.workingHours,
+      );
 
-    final syncs = scale(340);
-    final reach = scale(12400);
+      _sessions.remember(session);
 
-    return base.copyWith(
-      period: period,
-      syncedCustomers: syncs,
-      acceptanceRate: 0.72,
-      reach: reach,
-      overview: [
-        InsightMetric(label: 'Reach', value: compactCount(reach), delta: 0.12),
-        InsightMetric(label: 'Syncs', value: '$syncs', delta: 0.15),
-        const InsightMetric(label: 'Accepted', value: '72%', delta: 0.04),
-        InsightMetric(
-          label: 'Spent',
-          value: _naira.format(syncs * 36),
-          delta: -0.02,
-        ),
-      ],
-      reels: [
-        ReelInsight(
-          caption: 'New Summer Collection is here!',
-          posted: '2 days ago',
-          views: scale(4820),
-          likes: scale(612),
-          shares: scale(88),
-          syncs: scale(143),
-        ),
-        ReelInsight(
-          caption: 'Limited edition drops every Friday',
-          posted: '5 days ago',
-          views: scale(3110),
-          likes: scale(402),
-          shares: scale(51),
-          syncs: scale(96),
-        ),
-        ReelInsight(
-          caption: 'Shop now. Thank you Lagos!',
-          posted: '1 week ago',
-          views: scale(1740),
-          likes: scale(188),
-          shares: scale(22),
-          syncs: scale(41),
-        ),
-      ],
-      syncsByLocation: [
-        InsightSlice(label: 'Lagos Island', value: scale(128)),
-        InsightSlice(label: 'Ikeja', value: scale(94)),
-        InsightSlice(label: 'Lekki', value: scale(61)),
-        InsightSlice(label: 'Surulere', value: scale(38)),
-        InsightSlice(label: 'Yaba', value: scale(19)),
-      ],
-      syncsByInterest: [
-        InsightSlice(label: 'Fashion & Apparel', value: scale(141)),
-        InsightSlice(label: 'Shoes', value: scale(82)),
-        InsightSlice(label: 'Accessories', value: scale(66)),
-        InsightSlice(label: 'Jewelry', value: scale(31)),
-        InsightSlice(label: 'Cosmetics', value: scale(20)),
-      ],
-      // Ordered scale — hours of the day, so it reads left to right.
-      syncsByTime: [
-        InsightSlice(label: '6a', value: scale(12)),
-        InsightSlice(label: '9a', value: scale(34)),
-        InsightSlice(label: '12p', value: scale(58)),
-        InsightSlice(label: '3p', value: scale(47)),
-        InsightSlice(label: '6p', value: scale(89)),
-        InsightSlice(label: '9p', value: scale(71)),
-        InsightSlice(label: '12a', value: scale(29)),
-      ],
-      syncsByGender: [
-        InsightSlice(label: 'Female', value: scale(196)),
-        InsightSlice(label: 'Male', value: scale(128)),
-        InsightSlice(label: 'Undisclosed', value: scale(16)),
-      ],
-    );
+      emit(state.copyWith(
+        business: session.business,
+        isSubmitting: false,
+      ));
+    } on ApiException catch (error) {
+      emit(state.copyWith(isSubmitting: false, message: error.message));
+    }
   }
 
-  static final _naira = NumberFormat.currency(symbol: '₦', decimalDigits: 0);
+  Future<void> _onAudienceSubmitted(
+    BusinessAudienceSubmitted event,
+    Emitter<BusinessState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true));
+
+    try {
+      final session = await _business.setAudience(event.slugs);
+
+      _sessions.remember(session);
+
+      emit(state.copyWith(business: session.business, isSubmitting: false));
+    } on ApiException catch (error) {
+      emit(state.copyWith(isSubmitting: false, message: error.message));
+    }
+  }
 }

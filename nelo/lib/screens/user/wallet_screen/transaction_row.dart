@@ -57,7 +57,7 @@ class TransactionRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Balance ${transaction.balanceAfter.format()}',
+                    'Balance ${transaction.balanceAfter.formatGrouped()}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
@@ -73,7 +73,7 @@ class TransactionRow extends StatelessWidget {
               children: [
                 Text(
                   '${transaction.isCredit ? '+' : '-'}'
-                  '${transaction.amount.format()}',
+                  '${transaction.amount.formatGrouped()}',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: color,

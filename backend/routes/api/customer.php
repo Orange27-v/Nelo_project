@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Customer\DiscoverController;
 use App\Http\Controllers\Api\V1\Customer\HomeController;
 use App\Http\Controllers\Api\V1\Customer\OnboardingController;
+use App\Http\Controllers\Api\V1\Customer\ProfileController;
 use App\Http\Controllers\Api\V1\Customer\StoryFeedController;
 use App\Http\Controllers\Api\V1\Customer\SyncController;
 use App\Http\Controllers\Api\V1\Customer\WalletController;
@@ -43,6 +44,13 @@ Route::middleware(['auth:sanctum', 'profile:customer'])
         // --- Home -----------------------------------------------------------
         // One call rather than four round trips before anything renders.
         Route::get('home', HomeController::class);
+
+        /*
+         * The profile screen. Activity totals are money arithmetic and belong
+         * on the server; the consent record and disclosure count are what a
+         * person is entitled to see about who holds their number.
+         */
+        Route::get('profile', ProfileController::class);
 
         // --- Discover ------------------------------------------------------
         // Only businesses in the categories this customer chose.

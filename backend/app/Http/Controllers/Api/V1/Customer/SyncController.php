@@ -20,6 +20,7 @@ use App\Http\Resources\SyncRequestResource;
 use App\Models\Business;
 use App\Models\Connection;
 use App\Models\Reward;
+use App\Models\Story;
 use App\Models\SyncRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,12 +62,23 @@ final class SyncController extends Controller
      */
     public function store(StartSyncRequest $request, RequestSync $requestSync): JsonResponse
     {
+        $business = Business::findOrFail($request->integer('business_id'));
+
+        // Attribution, when the customer came from a story. Scoped to this
+        // business so a story id from somewhere else credits nobody.
+        $story = $request->filled('story_id')
+            ? Story::where('business_id', $business->id)
+                ->whereKey($request->integer('story_id'))
+                ->first()
+            : null;
+
         $syncRequest = $requestSync(
-            business: Business::findOrFail($request->integer('business_id')),
+            business: $business,
             user: $request->user(),
             initiator: SyncRequest::FROM_CUSTOMER,
             // R7 again: the customer is the earning side either way.
             opensReward: true,
+            source: $story,
         );
 
         return response()->json(new SyncRequestResource($syncRequest->load('business'), 'customer'), 201);

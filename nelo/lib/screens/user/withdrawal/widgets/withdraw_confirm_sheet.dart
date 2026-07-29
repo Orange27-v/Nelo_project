@@ -104,7 +104,7 @@ class WithdrawConfirmSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    amount.format(),
+                    amount.formatGrouped(),
                     style: textTheme.headlineMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),

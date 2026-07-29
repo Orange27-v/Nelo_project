@@ -54,7 +54,7 @@ class _AllTransactionsSheetState extends State<AllTransactionsSheet> {
     return widget.transactions
         .where((transaction) =>
             transaction.label.toLowerCase().contains(query) ||
-            transaction.amount.format().contains(query))
+            transaction.amount.formatGrouped().contains(query))
         .toList(growable: false);
   }
 

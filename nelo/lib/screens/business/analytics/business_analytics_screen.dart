@@ -32,7 +32,7 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<BusinessBloc>().add(const LoadBusinessInsights());
+    context.read<BusinessBloc>().add(const BusinessProfileRequested());
   }
 
   @override
@@ -51,8 +51,12 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
           Expanded(
             child: BlocBuilder<BusinessBloc, BusinessState>(
               builder: (context, state) {
-                if (!state.hasInsights) {
+                if (state.isLoading || !state.hasLoaded) {
                   return const Center(child: CupertinoActivityIndicator());
+                }
+
+                if (!state.hasInsights) {
+                  return const _NothingYet();
                 }
 
                 return ListView(
@@ -94,12 +98,12 @@ class _BusinessAnalyticsScreenState extends State<BusinessAnalyticsScreen> {
                     ],
                     const SizedBox(height: 26),
 
-                    const _SectionLabel('Reel performance'),
+                    const _SectionLabel('Story performance'),
                     const SizedBox(height: 10),
-                    _ReelSummary(reels: state.reels),
+                    _StorySummary(stories: state.stories),
                     const SizedBox(height: 12),
-                    for (final reel in state.reels) ...[
-                      _ReelRow(reel: reel),
+                    for (final story in state.stories) ...[
+                      _StoryRow(story: story),
                       const SizedBox(height: 10),
                     ],
                     const SizedBox(height: 16),
@@ -271,22 +275,22 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-// --- reels --------------------------------------------------------------
+// --- stories ------------------------------------------------------------
 
-class _ReelSummary extends StatelessWidget {
-  final List<ReelInsight> reels;
-  const _ReelSummary({required this.reels});
+class _StorySummary extends StatelessWidget {
+  final List<StoryInsight> stories;
+  const _StorySummary({required this.stories});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    int total(int Function(ReelInsight) pick) =>
-        reels.fold(0, (sum, r) => sum + pick(r));
+    int total(int Function(StoryInsight) pick) =>
+        stories.fold(0, (sum, story) => sum + pick(story));
 
     final items = <(IconData, String, int)>[
       (CupertinoIcons.eye, 'Views', total((r) => r.views)),
-      (CupertinoIcons.heart, 'Likes', total((r) => r.likes)),
+      (CupertinoIcons.heart, 'Reactions', total((r) => r.reactions)),
       (CupertinoIcons.arrowshape_turn_up_right, 'Shares', total((r) => r.shares)),
       (CupertinoIcons.arrow_2_squarepath, 'Syncs', total((r) => r.syncs)),
     ];
@@ -335,9 +339,9 @@ class _ReelSummary extends StatelessWidget {
   }
 }
 
-class _ReelRow extends StatelessWidget {
-  final ReelInsight reel;
-  const _ReelRow({required this.reel});
+class _StoryRow extends StatelessWidget {
+  final StoryInsight story;
+  const _StoryRow({required this.story});
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +372,12 @@ class _ReelRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  reel.caption,
+                  // A story with no caption is ordinary — many are just the
+                  // picture — so it is named by when it went out rather than
+                  // left blank.
+                  story.caption?.trim().isNotEmpty ?? false
+                      ? story.caption!
+                      : 'Untitled story',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium
@@ -376,7 +385,9 @@ class _ReelRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  reel.posted,
+                  story.postedAt == null
+                      ? 'Not published'
+                      : DateFormat('d MMM, h:mm a').format(story.postedAt!),
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 11,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
@@ -388,15 +399,15 @@ class _ReelRow extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     _MiniStat(
-                        icon: CupertinoIcons.eye, value: compactCount(reel.views)),
+                        icon: CupertinoIcons.eye, value: compactCount(story.views)),
                     _MiniStat(
-                        icon: CupertinoIcons.heart, value: compactCount(reel.likes)),
+                        icon: CupertinoIcons.heart, value: compactCount(story.reactions)),
                     _MiniStat(
                         icon: CupertinoIcons.arrowshape_turn_up_right,
-                        value: compactCount(reel.shares)),
+                        value: compactCount(story.shares)),
                     _MiniStat(
                         icon: CupertinoIcons.arrow_2_squarepath,
-                        value: compactCount(reel.syncs),
+                        value: compactCount(story.syncs),
                         emphasise: true),
                   ],
                 ),
@@ -708,6 +719,51 @@ class _GenderSplit extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Nothing has happened yet.
+///
+/// Shown instead of a page of zeroed charts. A merchant who has posted nothing
+/// and synced with nobody should read that plainly — axes at zero look like a
+/// broken screen, and inventing figures to fill them would be worse.
+class _NothingYet extends StatelessWidget {
+  const _NothingYet();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              CupertinoIcons.chart_bar,
+              size: 44,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No activity in this window',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Post a story or sync with customers, and the numbers will '
+              'appear here.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

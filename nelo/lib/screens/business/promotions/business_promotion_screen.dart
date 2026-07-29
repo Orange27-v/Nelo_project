@@ -1,13 +1,19 @@
-import 'package:flutter/cupertino.dart';
-import 'package:nelo/screens/headers/headers.dart';
-import 'package:nelo/screens/business/widgets/business_app_bar_actions.dart';
+import 'dart:io';
 
-/// BUSINESS content upload — create and promote a reel.
+import 'package:flutter/cupertino.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:nelo/logic/blocs/business/stories_bloc.dart';
+import 'package:nelo/screens/business/widgets/business_app_bar_actions.dart';
+import 'package:nelo/screens/headers/headers.dart';
+
+/// BUSINESS content upload — post a story.
 ///
-/// Rebuilt around what a merchant actually needs to decide: what they are
-/// uploading, what it will say, how long it runs and what that costs. The
-/// previous version was an empty drop box, two unlabelled radio rows and a
-/// red snackbar when you missed one.
+/// The upload is real: a video goes straight to Bunny over resumable TUS, an
+/// image is proxied through our own server. Neither is live when the upload
+/// finishes — video has to encode, and both wait for moderation — and this
+/// screen says so rather than implying a story is running the moment the
+/// progress bar fills.
 class BusinessPromotionScreen extends StatefulWidget {
   const BusinessPromotionScreen({super.key});
 
@@ -16,7 +22,7 @@ class BusinessPromotionScreen extends StatefulWidget {
       _BusinessPromotionScreenState();
 }
 
-/// A promotion length the merchant can buy.
+/// A story length the merchant can post.
 class _DurationOption {
   final String id;
   final String title;
@@ -34,15 +40,17 @@ class _DurationOption {
 }
 
 class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
+  /// The ids are the server's plan tiers, which is what decides how long the
+  /// story actually lives — the titles here are only how it is described.
   static const _durations = [
     _DurationOption(
-      id: '1h',
+      id: 'free',
       title: '1 hour',
-      description: 'Included on the free plan, one reel a month.',
+      description: 'Included on the free plan.',
       price: 'Free',
     ),
     _DurationOption(
-      id: '24h',
+      id: 'pro',
       title: '24 hours',
       description: 'Stays in Discover all day and can be pinned to the top.',
       price: 'Pro',
@@ -53,8 +61,11 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
   static const _maxCaption = 120;
 
   final _caption = TextEditingController();
+  final _picker = ImagePicker();
+
   String? _selectedDuration;
-  bool _hasVideo = false;
+  File? _media;
+  bool _isVideo = false;
 
   @override
   void initState() {
@@ -68,16 +79,58 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
     super.dispose();
   }
 
-  bool get _canLaunch => _hasVideo && _selectedDuration != null;
+  bool get _canLaunch => _media != null && _selectedDuration != null;
 
-  void _onLaunch() {
-    final duration =
-        _durations.firstWhere((d) => d.id == _selectedDuration).title;
+  /// Pick from the gallery.
+  ///
+  /// Video and image take different paths on the way up — one resumable and
+  /// direct, the other proxied — so which was chosen is recorded here rather
+  /// than guessed from the file extension later.
+  Future<void> _pick({required bool video}) async {
+    try {
+      final picked = video
+          ? await _picker.pickVideo(
+              source: ImageSource.gallery,
+              maxDuration: const Duration(seconds: 60),
+            )
+          : await _picker.pickImage(
+              source: ImageSource.gallery,
+              // Enough for a full-bleed story on a high-density phone, and
+              // small enough not to spend somebody's data on pixels no screen
+              // will show.
+              maxWidth: 1440,
+              imageQuality: 85,
+            );
 
-    AppBottomSheet.show(
-      context: context,
-      child: _LaunchedSheet(duration: duration),
-    );
+      if (picked == null || !mounted) return;
+
+      setState(() {
+        _media = File(picked.path);
+        _isVideo = video;
+      });
+    } on Exception {
+      if (mounted) {
+        AppToast.show(
+          context,
+          message: 'That file could not be opened. Try another.',
+          type: ToastType.error,
+        );
+      }
+    }
+  }
+
+  void _post() {
+    final media = _media;
+    final tier = _selectedDuration;
+
+    if (media == null || tier == null) return;
+
+    context.read<StoriesBloc>().add(StoryPosted(
+          file: media,
+          isVideo: _isVideo,
+          planTier: tier,
+          caption: _caption.text.trim(),
+        ));
   }
 
   @override
@@ -85,95 +138,124 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: CustomAppBar(
-        title: 'Promote Content',
-        showBackButton: true,
-        onBackButtonPressed: () => Navigator.of(context).pop(),
-        actions: const [BusinessAppBarActions()],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                Text(
-                  'Create a reel',
-                  style: textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Short videos show up in Discover, so customers can find '
-                  'you and sync in one tap.',
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-                const SizedBox(height: 24),
+    return BlocConsumer<StoriesBloc, StoriesState>(
+      listenWhen: (previous, current) =>
+          (current.message != null && previous.message != current.message) ||
+          (current.posted && !previous.posted),
+      listener: (context, state) {
+        if (state.posted) {
+          AppBottomSheet.show(
+            context: context,
+            child: _PostedSheet(isVideo: _isVideo),
+          );
 
-                _UploadZone(
-                  hasVideo: _hasVideo,
-                  onTap: () => setState(() => _hasVideo = true),
-                  onRemove: () => setState(() => _hasVideo = false),
-                ),
-                const SizedBox(height: 24),
+          setState(() {
+            _media = null;
+            _selectedDuration = null;
+            _caption.clear();
+          });
 
-                const _SectionLabel('Caption'),
-                const SizedBox(height: 10),
-                _CaptionField(
-                  controller: _caption,
-                  maxLength: _maxCaption,
-                ),
-                const SizedBox(height: 24),
+          return;
+        }
 
-                const _SectionLabel('How long should it run'),
-                const SizedBox(height: 10),
-                _DurationPicker(
-                  options: _durations,
-                  selectedId: _selectedDuration,
-                  onSelect: (id) => setState(() => _selectedDuration = id),
-                ),
-                const SizedBox(height: 20),
-
-                const _ReachNote(),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+        AppToast.show(
+          context,
+          message: state.message!,
+          type: ToastType.error,
+        );
+      },
+      builder: (context, state) => Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: CustomAppBar(
+          title: 'Post a story',
+          showBackButton: true,
+          onBackButtonPressed: () => Navigator.of(context).pop(),
+          actions: const [BusinessAppBarActions()],
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
-                  // Says what is missing instead of waiting for a tap and
-                  // then scolding with a red snackbar.
-                  if (!_canLaunch)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        !_hasVideo
-                            ? 'Add a video to continue'
-                            : 'Choose how long it runs',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.45),
-                        ),
-                      ),
-                    ),
-                  CustomButton.primary(
-                    text: 'Launch promotion',
-                    onPressed: _canLaunch ? _onLaunch : null,
+                  Text(
+                    'Post a story',
+                    style: textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Stories show up in Discover, so customers can find you '
+                    'and sync in one tap.',
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  _UploadZone(
+                    media: _media,
+                    isVideo: _isVideo,
+                    isUploading: state.isUploading,
+                    progress: state.progress,
+                    onPickVideo: () => _pick(video: true),
+                    onPickImage: () => _pick(video: false),
+                    onRemove: () => setState(() => _media = null),
+                  ),
+                  const SizedBox(height: 24),
+
+                  const _SectionLabel('Caption'),
+                  const SizedBox(height: 10),
+                  _CaptionField(controller: _caption, maxLength: _maxCaption),
+                  const SizedBox(height: 24),
+
+                  const _SectionLabel('How long should it run'),
+                  const SizedBox(height: 10),
+                  _DurationPicker(
+                    options: _durations,
+                    selectedId: _selectedDuration,
+                    onSelect: (id) => setState(() => _selectedDuration = id),
+                  ),
+                  const SizedBox(height: 20),
+
+                  const _ReachNote(),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
-          ),
-        ],
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Says what is missing instead of waiting for a tap and
+                    // then scolding with a red snackbar.
+                    if (!_canLaunch && !state.isUploading)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          _media == null
+                              ? 'Add a video or photo to continue'
+                              : 'Choose how long it runs',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ),
+                    CustomButton.primary(
+                      text: state.isUploading ? 'Uploading…' : 'Post story',
+                      onPressed:
+                          _canLaunch && !state.isUploading ? _post : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -200,15 +282,24 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// Drop area before a video is picked; a summary row afterwards.
+/// Pick area before media is chosen; a summary row afterwards.
 class _UploadZone extends StatelessWidget {
-  final bool hasVideo;
-  final VoidCallback onTap;
+  final File? media;
+  final bool isVideo;
+  final bool isUploading;
+  final double progress;
+
+  final VoidCallback onPickVideo;
+  final VoidCallback onPickImage;
   final VoidCallback onRemove;
 
   const _UploadZone({
-    required this.hasVideo,
-    required this.onTap,
+    required this.media,
+    required this.isVideo,
+    required this.isUploading,
+    required this.progress,
+    required this.onPickVideo,
+    required this.onPickImage,
     required this.onRemove,
   });
 
@@ -216,8 +307,9 @@ class _UploadZone extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
+    final file = media;
 
-    if (hasVideo) {
+    if (file != null) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -225,137 +317,153 @@ class _UploadZone extends StatelessWidget {
           borderRadius: BorderRadius.circular(kDefaultBorderRadius),
           border: Border.all(color: kPrimaryColor),
         ),
-        child: Row(
+        child: Column(
           children: [
-            Container(
-              width: 56,
-              height: 72,
-              decoration: BoxDecoration(
-                color: kPrimaryColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-              ),
-              child: const Icon(CupertinoIcons.play_fill,
-                  color: kPrimaryColor, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'promo_reel.mp4',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w600),
+            Row(
+              children: [
+                SizedBox(
+                  width: 56,
+                  height: 72,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+                    child: isVideo
+                        ? Container(
+                            color: kPrimaryColor.withValues(alpha: 0.1),
+                            child: const Icon(
+                              CupertinoIcons.play_fill,
+                              color: kPrimaryColor,
+                              size: 22,
+                            ),
+                          )
+                        : Image.file(file, fit: BoxFit.cover),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '0:28 · 12.4 MB',
-                    style: textTheme.bodySmall?.copyWith(
-                      color:
-                          theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        file.uri.pathSegments.last,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyLarge
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 4),
+                      // The real size, read off the file. This line used to
+                      // read "0:28 · 12.4 MB" whatever was picked.
+                      Text(
+                        _size(file),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!isUploading)
+                  TextButton(
+                    onPressed: onRemove,
+                    child: Text(
+                      'Remove',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: Colors.red,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-            TextButton(
-              onPressed: onRemove,
-              child: Text(
-                'Remove',
-                style: textTheme.labelMedium?.copyWith(
-                  color: Colors.red,
-                  fontWeight: FontWeight.bold,
+            if (isUploading) ...[
+              const SizedBox(height: 12),
+              // A forty-megabyte video on a slow link needs to look like it
+              // is doing something, or people kill the app halfway.
+              LinearProgressIndicator(value: progress == 0 ? null : progress),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${(progress * 100).round()}% uploaded',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       );
     }
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(kDefaultBorderRadius),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: kPrimaryColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: kPrimaryColor.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              CupertinoIcons.cloud_upload,
+              color: kPrimaryColor,
+              size: 26,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Add your story',
+            style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Up to 60 seconds of video, or a single photo.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: onPickVideo,
+                icon: const Icon(CupertinoIcons.videocam, size: 18),
+                label: const Text('Video'),
               ),
-              child: const Icon(CupertinoIcons.cloud_upload,
-                  color: kPrimaryColor, size: 26),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Tap to upload a video',
-              style:
-                  textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'MP4 or MOV · up to 60 seconds',
-              style: textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: onPickImage,
+                icon: const Icon(CupertinoIcons.photo, size: 18),
+                label: const Text('Photo'),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
-}
 
-class _CaptionField extends StatelessWidget {
-  final TextEditingController controller;
-  final int maxLength;
+  static String _size(File file) {
+    final bytes = file.lengthSync();
 
-  const _CaptionField({required this.controller, required this.maxLength});
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        TextField(
-          controller: controller,
-          maxLines: 3,
-          maxLength: maxLength,
-          decoration: InputDecoration(
-            hintText: 'Say what the offer is, in a line or two.',
-            counterText: '',
-            hintStyle: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '${controller.text.length}/$maxLength',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-          ),
-        ),
-      ],
-    );
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }
 
-/// Grouped radio rows, each stating what it costs and what it gets you.
 class _DurationPicker extends StatelessWidget {
   final List<_DurationOption> options;
   final String? selectedId;
@@ -522,52 +630,77 @@ class _ReachNote extends StatelessWidget {
   }
 }
 
-class _LaunchedSheet extends StatelessWidget {
-  final String duration;
+/// Posted, but not live.
+///
+/// The distinction matters: video still has to encode, and every story waits
+/// for moderation before a customer sees it. Telling a merchant their story is
+/// running when it is queued means they will read their reach as a failure
+/// rather than as a delay.
+class _PostedSheet extends StatelessWidget {
+  const _PostedSheet({required this.isVideo});
 
-  const _LaunchedSheet({required this.duration});
+  final bool isVideo;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: kPrimaryColor.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.check_rounded,
-                color: kPrimaryColor, size: 34),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Your reel is live',
-            style: theme.textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'It will show in Discover for the next $duration. You can track '
-            'views and syncs from Insights.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
           const SizedBox(height: 24),
+          Row(
+            children: [
+              const Icon(
+                CupertinoIcons.checkmark_circle,
+                color: kPrimaryColor,
+                size: 26,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Uploaded',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            isVideo
+                ? 'Your video is being processed, then reviewed before it '
+                    'goes into Discover. That usually takes a few minutes.'
+                : 'Your photo is being reviewed before it goes into '
+                    'Discover. That usually takes a few minutes.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'The clock starts when it goes live, not now.',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
+          const SizedBox(height: 20),
           CustomButton.primary(
             text: 'Done',
-            onPressed: () {
-              Navigator.of(context).pop(); // the sheet
-              Navigator.of(context).pop(); // back to the dashboard
-            },
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
       ),

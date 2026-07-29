@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nelo/config/constants.dart';
-import 'package:nelo/logic/blocs/leads/leads_bloc.dart';
-import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
+import 'package:nelo/data/repositories/business_repository.dart';
+import 'package:nelo/logic/blocs/business/business_home_bloc.dart';
+import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
 import 'package:nelo/screens/business/home/business_home_screen.dart';
 import 'package:nelo/screens/business/widgets/business_app_bar.dart';
 import 'package:nelo/screens/business/widgets/business_summary_card.dart';
@@ -180,7 +181,6 @@ void main() {
         MaterialApp(
           home: MultiBlocProvider(
             providers: [
-              BlocProvider(create: (_) => WalletBloc()),
               // The home screen is server-driven now, so it needs a bloc with
               // something in it — otherwise it renders a spinner and there is
               // no header or card to measure.
@@ -215,12 +215,23 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: BlocProvider(
-            create: (_) => LeadsBloc(),
+          home: MultiBlocProvider(
+            providers: [
+              // The dashboard is server-driven now, so it needs a loaded bloc
+              // — otherwise it renders a spinner and there is no header to
+              // measure.
+              BlocProvider(
+                create: (_) => BusinessHomeBloc(business: _StubBusiness())
+                  ..add(const BusinessHomeRequested()),
+              ),
+              BlocProvider(create: (_) => NavigationBloc()),
+            ],
             child: const BusinessHomeScreen(),
           ),
         ),
       );
+
+      await tester.pump();
       await tester.pump();
     }
 
@@ -312,6 +323,31 @@ class _StubDiscovery implements DiscoveryRepository {
 
   @override
   Future<List<Story>> stories({int page = 1}) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} is not stubbed');
+}
+
+/// Enough of the merchant dashboard payload for the header to render.
+class _StubBusiness implements BusinessRepository {
+  @override
+  Future<Map<String, dynamic>> homeRaw() async => const {
+        'wallet': {
+          'available_kobo': 100000,
+          'held_kobo': 3600,
+          'sync_price_kobo': 3600,
+          'syncs_affordable': 27,
+        },
+        'summary': {
+          'synced_customers': 4,
+          'requests_awaiting_you': 1,
+          'requests_you_sent': 2,
+          'acceptance_rate': 67,
+          'live_stories': 0,
+        },
+        'recent': <Map<String, dynamic>>[],
+      };
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

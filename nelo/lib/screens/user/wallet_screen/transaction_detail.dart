@@ -47,7 +47,7 @@ class TransactionDetailScreen extends StatelessWidget {
               Center(
                 child: Text(
                   '${transaction.isCredit ? '+' : '-'}'
-                  '${transaction.amount.format()}',
+                  '${transaction.amount.formatGrouped()}',
                   style: theme.textTheme.headlineLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: color,
@@ -81,7 +81,7 @@ class TransactionDetailScreen extends StatelessWidget {
               // server, so this page and the balance card cannot disagree.
               _Row(
                 label: 'Balance after',
-                value: transaction.balanceAfter.format(),
+                value: transaction.balanceAfter.formatGrouped(),
               ),
               const SizedBox(height: 16),
               _Row(label: 'Reference', value: 'NEL-${transaction.id}'),

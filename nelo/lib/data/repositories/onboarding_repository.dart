@@ -1,4 +1,5 @@
 import 'package:nelo/data/api_client.dart';
+import 'package:nelo/models/customer_profile.dart';
 import 'package:nelo/models/interest_option.dart';
 import 'package:nelo/models/session.dart';
 
@@ -87,4 +88,37 @@ class OnboardingRepository {
         if (contacts != null) 'contact_permission': contacts,
         if (notifications != null) 'notification_permission': notifications,
       }));
+
+  /// The profile screen's own figures: activity totals, the consent on record
+  /// and how many businesses hold this person's number.
+  Future<CustomerProfile> profile() async =>
+      CustomerProfile.fromJson(await _api.get('/customer/profile'));
+
+  /// The customer's reach controls.
+  ///
+  /// Consent, not preferences. With `allowSyncing` off the account disappears
+  /// from every lead search at once — see `User::isReachable()` — and existing
+  /// connections are deliberately left standing, because breaking them would
+  /// forfeit rewards already earned. `pauseEarnings` stops new rewards opening
+  /// without unsyncing anybody.
+  ///
+  /// Both are optional so one switch can be flipped without sending the other
+  /// back: a payload that omitted a field and turned it off would silently
+  /// re-open somebody to businesses they had shut out.
+  Future<Session> setSettings({bool? allowSyncing, bool? pauseEarnings}) async =>
+      Session.fromJson(await _api.put('/customer/settings', body: {
+        if (allowSyncing != null) 'allow_syncing': allowSyncing,
+        if (pauseEarnings != null) 'pause_earnings': pauseEarnings,
+      }));
+
+  /// Erase the account.
+  ///
+  /// The server anonymises rather than deletes: financial records have to
+  /// survive for the ledger to stay sound, so the personal data goes and the
+  /// rows that money depends on remain, with nobody attached to them.
+  ///
+  /// Refuses while there is money to lose — `balance_remaining`, or a payout
+  /// still in flight — and those refusals are shown rather than swallowed.
+  Future<void> deleteAccount() => _api.delete('/me');
+
 }

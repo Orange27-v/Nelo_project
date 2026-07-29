@@ -70,7 +70,7 @@ export default function Navbar({
             How It Works
           </Link>
           <Link href="#simulator" className="hover:text-emerald-700 transition-colors">
-            Earnings Calculator
+            Calculator
           </Link>
           <Link href="#reels-feed" className="hover:text-emerald-700 transition-colors flex items-center gap-1.5">
             <span>Status Ads</span>
@@ -80,6 +80,13 @@ export default function Navbar({
           </Link>
           <Link href="#security" className="hover:text-emerald-700 transition-colors">
             Security
+          </Link>
+          <Link
+            href="/download"
+            className="flex items-center gap-1.5 text-emerald-700 font-bold hover:text-emerald-800 transition-colors"
+          >
+            <span>Get the App</span>
+            <ArrowRight className="w-3 h-3" />
           </Link>
         </nav>
 
@@ -110,34 +117,42 @@ export default function Navbar({
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden mt-2 bg-white/95 backdrop-blur-xl border border-slate-200 shadow-md rounded-[15px] p-5 space-y-4 animate-fadeIn">
-          <nav className="flex flex-col space-y-2.5 font-semibold text-xs text-slate-800">
-            <Link 
-              href="#how-it-works" 
+          <nav className="flex flex-col space-y-1 font-semibold text-xs text-slate-800">
+            <Link
+              href="#how-it-works"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl hover:bg-slate-100"
+              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
             >
               How It Works
             </Link>
-            <Link 
-              href="#simulator" 
+            <Link
+              href="#simulator"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl hover:bg-slate-100"
+              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
             >
               Earnings Calculator
             </Link>
-            <Link 
-              href="#reels-feed" 
+            <Link
+              href="#reels-feed"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl hover:bg-slate-100"
+              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
             >
-              Status Video Ads Feed
+              Status Video Ads
             </Link>
-            <Link 
-              href="#security" 
+            <Link
+              href="#security"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl hover:bg-slate-100"
+              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
             >
-              Security &amp; Phone Verification
+              Security
+            </Link>
+            <Link
+              href="/download"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold flex items-center justify-between hover:bg-emerald-100 transition-colors"
+            >
+              <span>Get the App</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </nav>
 
