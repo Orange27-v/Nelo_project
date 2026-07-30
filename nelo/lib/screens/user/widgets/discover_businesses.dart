@@ -1,5 +1,6 @@
 import 'package:nelo/models/business_card.dart';
 import 'package:nelo/screens/headers/headers.dart';
+import 'package:nelo/widgets/contact_sync_modal.dart';
 
 class DiscoverBusinesses extends StatefulWidget {
   /// Businesses whose audience includes a category this customer chose.
@@ -156,30 +157,13 @@ class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
                         Icons.sync,
                         color: colorScheme.primary,
                       ),
-                      onPressed: () async {
-                        final navigator = Navigator.of(context);
-                        showDialog(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (context) => const LoadingModal(
-                            title: 'Syncing business',
-                            message: 'Please wait...',
-                          ),
-                        );
-                        await Future.delayed(const Duration(
-                            seconds: 2)); // Simulate network request
-
-                        navigator.pop(); // Close the loading modal
-
-                        if (!context.mounted) return;
-                        AppToast.show(
-                          context,
-                          message:
-                              'Syncing with ${business.name} successfully!',
-                          type: ToastType.success,
-                          duration: const Duration(seconds: 2),
-                        );
-                      },
+                      // An ask, not a sync. This used to wait two seconds and
+                      // then claim success without talking to anybody.
+                      onPressed: () => ContactSyncModal.request(
+                        context,
+                        businessId: business.id,
+                        businessName: business.name,
+                      ),
                     ),
                   ],
                 ),

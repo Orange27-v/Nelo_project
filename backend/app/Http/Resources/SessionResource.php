@@ -27,6 +27,17 @@ final class SessionResource extends JsonResource
             'token' => $this->resource['token'],
             'profile' => $this->resource['profile'],
             'next_step' => $this->nextStep($user),
+
+            /*
+             * The version of the terms currently in force.
+             *
+             * The app bundles the legal text and the server stamps the version
+             * on acceptance, so the two can drift: a server on 1.2 and an app
+             * still shipping 1.1 would record somebody accepting text they
+             * never saw. The app compares this against what it bundled and
+             * refuses to collect consent when it is behind.
+             */
+            'legal_version' => (string) config('nelo.legal_version'),
             'user' => [
                 'id' => $user->id,
                 'phone' => $user->phone,

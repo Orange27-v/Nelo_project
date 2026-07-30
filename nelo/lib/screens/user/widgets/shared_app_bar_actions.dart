@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/config/constants.dart';
+import 'package:nelo/config/theme.dart';
+import 'package:nelo/logic/blocs/notifications/notification_bloc.dart';
+import 'package:nelo/screens/shared/notifications_screen.dart';
 
 /// Settings + notifications cluster for the dashboard headers.
 ///
@@ -16,8 +20,17 @@ import 'package:nelo/config/constants.dart';
 /// stops matching the screens either side of it.
 class SharedAppBarActions extends StatelessWidget {
   final VoidCallback onSettingsTap;
+
+  /// Where the bell goes. Defaults to the inbox, which is what it is for —
+  /// it used to go nowhere at all.
   final VoidCallback? onNotificationsTap;
-  final bool hasUnread;
+
+  /// Accent for the unread dot, so the business side stays in its own colour.
+  final Color accent;
+
+  /// Which dashboard this header sits on, so a tapped notification moves the
+  /// right set of tabs.
+  final bool isBusiness;
 
   /// The settings screen itself hides the settings icon; everywhere else
   /// shows both.
@@ -27,7 +40,8 @@ class SharedAppBarActions extends StatelessWidget {
     super.key,
     required this.onSettingsTap,
     this.onNotificationsTap,
-    this.hasUnread = true,
+    this.accent = kPrimaryColor,
+    this.isBusiness = false,
     this.showSettings = true,
   });
 
@@ -53,6 +67,12 @@ class SharedAppBarActions extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    // The dot used to default to on, so every header carried an unread mark
+    // whether or not anything was waiting.
+    final hasUnread = context.select<NotificationBloc, bool>(
+      (bloc) => bloc.state.hasUnread,
+    );
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -69,7 +89,15 @@ class SharedAppBarActions extends StatelessWidget {
             _iconButton(
               asset: 'assets/images/icons/notification.svg',
               tooltip: 'Notifications',
-              onPressed: onNotificationsTap ?? () {},
+              onPressed: onNotificationsTap ??
+                  () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => NotificationsScreen(
+                            accent: accent,
+                            isBusiness: isBusiness,
+                          ),
+                        ),
+                      ),
               color: colorScheme.onSurface,
             ),
             if (hasUnread)

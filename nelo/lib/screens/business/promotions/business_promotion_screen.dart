@@ -283,6 +283,52 @@ class _SectionLabel extends StatelessWidget {
 }
 
 /// Pick area before media is chosen; a summary row afterwards.
+/// Caption field with a live remaining count.
+///
+/// Capped at the server's own limit so a caption cannot be typed in full and
+/// then rejected on submit.
+class _CaptionField extends StatelessWidget {
+  final TextEditingController controller;
+  final int maxLength;
+
+  const _CaptionField({required this.controller, required this.maxLength});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final remaining = maxLength - controller.text.characters.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        TextField(
+          controller: controller,
+          maxLines: 3,
+          maxLength: maxLength,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            hintText: 'Say what customers will find, in a line.',
+            filled: true,
+            fillColor: theme.colorScheme.surface,
+            counterText: '',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$remaining left',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurface
+                .withValues(alpha: remaining < 20 ? 0.8 : 0.4),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _UploadZone extends StatelessWidget {
   final File? media;
   final bool isVideo;

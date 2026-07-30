@@ -300,7 +300,7 @@ export default function DownloadPage(): React.JSX.Element {
                 <div className="relative w-[280px] sm:w-[340px] lg:w-[380px] drop-shadow-2xl">
                   <Image
                     src="/nelo_mockup_wallet.png"
-                    alt="NELO Wallet Screen — ₦18,450 balance with recent earnings"
+                    alt="NELO Wallet Screen — ₦18,450 available to withdraw with recent sync earnings"
                     width={760}
                     height={1040}
                     className="w-full h-auto object-contain"

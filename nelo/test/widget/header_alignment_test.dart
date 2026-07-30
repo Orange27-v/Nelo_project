@@ -6,6 +6,7 @@ import 'package:nelo/config/constants.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/logic/blocs/business/business_home_bloc.dart';
 import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
+import 'package:nelo/logic/blocs/notifications/notification_bloc.dart';
 import 'package:nelo/screens/business/home/business_home_screen.dart';
 import 'package:nelo/screens/business/widgets/business_app_bar.dart';
 import 'package:nelo/screens/business/widgets/business_summary_card.dart';
@@ -18,6 +19,8 @@ import 'package:nelo/models/customer_home.dart';
 import 'package:nelo/models/story.dart';
 import 'package:nelo/widgets/balance_card.dart';
 import 'package:nelo/widgets/custom_app_bar.dart';
+
+import '../support/notification_fakes.dart';
 
 /// Header icons must line up with the screen's content margin.
 ///
@@ -62,8 +65,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      _withNotifications(
+        const Scaffold(
           appBar: CustomAppBar(
             title: 'Wallet',
             showBackButton: true,
@@ -73,6 +76,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    // Let the seeded unread count land, so the dot renders.
     await tester.pump();
   }
 
@@ -152,8 +157,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      _withNotifications(
+        const Scaffold(
           appBar: CustomAppBar(title: 'Wallet', showDefaultActions: true),
           body: SizedBox.shrink(),
         ),
@@ -187,6 +192,11 @@ void main() {
               BlocProvider(
                 create: (_) => HomeBloc(discovery: _StubDiscovery())
                   ..add(const HomeRequested()),
+              ),
+              BlocProvider(
+                create: (_) => NotificationBloc(
+                  notifications: FakeNotifications(unread: 1),
+                )..add(const UnreadCountRequested()),
               ),
             ],
             child: const HomeScreen(),
@@ -225,6 +235,11 @@ void main() {
                   ..add(const BusinessHomeRequested()),
               ),
               BlocProvider(create: (_) => NavigationBloc()),
+              BlocProvider(
+                create: (_) => NotificationBloc(
+                  notifications: FakeNotifications(unread: 1),
+                )..add(const UnreadCountRequested()),
+              ),
             ],
             child: const BusinessHomeScreen(),
           ),
@@ -353,3 +368,14 @@ class _StubBusiness implements BusinessRepository {
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName} is not stubbed');
 }
+
+/// Every header carries the notification bell, and the bell reads its unread
+/// dot from the real bloc — so even a bare CustomAppBar needs one above it.
+///
+/// Seeded with something unread, because these tests measure where the dot
+/// lands and there is nothing to measure when the inbox is empty.
+Widget _withNotifications(Widget child) => BlocProvider(
+      create: (_) => NotificationBloc(notifications: FakeNotifications(unread: 1))
+        ..add(const UnreadCountRequested()),
+      child: MaterialApp(home: child),
+    );

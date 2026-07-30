@@ -1,5 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
+
+    <!--
+      Story media. Android 13 split the old blanket storage read into
+      per-type grants, so both are declared: the granular ones for 13+, and
+      READ_EXTERNAL_STORAGE capped at 32 for the phones that predate them.
+    -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
     <application
         android:label="nelo"

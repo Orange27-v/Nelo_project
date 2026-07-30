@@ -7,6 +7,7 @@ namespace App\Domain\Rewards;
 use App\Domain\Ledger\ReleaseHold;
 use App\Models\Connection;
 use App\Models\Reward;
+use App\Notifications\Events\RewardForfeited;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -78,6 +79,15 @@ final class BreakConnection
             );
 
             $forfeited->forceFill(['settlement_transaction_id' => $transaction->id])->save();
+
+            // Not pushed — see RewardForfeited. This is almost always the
+            // direct result of something the customer just did, and it goes
+            // to the inbox so it can be found rather than interrupting them
+            // to say their own action had its stated consequence.
+            $forfeited->user->notify(new RewardForfeited(
+                businessName: $forfeited->business->name,
+                amount: $forfeited->amount(),
+            ));
         }
 
         return $connection->fresh();

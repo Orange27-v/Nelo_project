@@ -8,6 +8,7 @@ use App\Models\Business;
 use App\Models\Connection;
 use App\Models\SyncRequest;
 use App\Models\User;
+use App\Notifications\Events\SyncRequested;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ final class RequestSync
         $this->assertAllowed($business, $user, $initiator);
 
         try {
-            return DB::transaction(fn () => SyncRequest::create([
+            $created = DB::transaction(fn () => SyncRequest::create([
                 'business_id' => $business->id,
                 'user_id' => $user->id,
                 'initiator' => $initiator,
@@ -48,6 +49,17 @@ final class RequestSync
                 'source_type' => $source?->getMorphClass(),
                 'source_id' => $source?->getKey(),
             ]));
+
+            // Only a merchant reaching out is worth telling somebody about.
+            // A customer asking a business is already visible to that business
+            // on their own Syncs screen, and after the commit either way — a
+            // notification inside a transaction that rolls back would announce
+            // a request that does not exist.
+            if ($initiator === SyncRequest::FROM_BUSINESS) {
+                $user->notify(new SyncRequested($business, $created->id));
+            }
+
+            return $created;
         } catch (QueryException $e) {
             if ($e->getCode() !== '23000') {
                 throw $e;

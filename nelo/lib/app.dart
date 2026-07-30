@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_client.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/data/repositories/discovery_repository.dart';
+import 'package:nelo/data/repositories/notification_repository.dart';
 import 'package:nelo/data/repositories/onboarding_repository.dart';
 import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/data/repositories/sync_repository.dart';
@@ -19,6 +22,8 @@ import 'package:nelo/logic/blocs/business/stories_bloc.dart';
 import 'package:nelo/logic/blocs/home/home_bloc.dart';
 import 'package:nelo/logic/blocs/leads/leads_bloc.dart';
 import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
+import 'package:nelo/logic/blocs/notifications/notification_bloc.dart';
+import 'package:nelo/logic/notification_router.dart';
 import 'package:nelo/logic/blocs/sync/sync_bloc.dart';
 import 'package:nelo/logic/blocs/user/user_bloc.dart';
 import 'package:nelo/logic/blocs/wallet/business_wallet_bloc.dart';
@@ -33,6 +38,7 @@ import 'package:nelo/screens/shared/bootstrap_error_screen.dart';
 import 'package:nelo/screens/shared/splash_screen.dart';
 import 'package:nelo/screens/user/dashboard/dashboard_screen.dart';
 import 'package:nelo/services/device_contacts.dart';
+import 'package:nelo/services/push_service.dart';
 import 'package:nelo/services/tus_uploader.dart';
 
 class NeloApp extends StatefulWidget {
@@ -69,11 +75,75 @@ class _NeloAppState extends State<NeloApp> {
   /// business passing through our own server.
   final TusUploader _uploader = TusUploader();
   late final WalletRepository _wallets = WalletRepository(api: _api);
+  late final NotificationRepository _notifications =
+      NotificationRepository(api: _api);
+
+  /// Push is a courtesy on top of the inbox, never a substitute for it — so
+  /// this is allowed to fail quietly and the app carries on.
+  late final PushService _push = PushService(notifications: _notifications);
+
+  late final NotificationBloc _notificationBloc =
+      NotificationBloc(notifications: _notifications);
+
+  /// So a push tapped from outside the widget tree still has a context to
+  /// route with.
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final AppBloc _appBloc = AppBloc(sessions: _sessions)
     ..add(const AppStarted());
 
+  /// Push follows the session rather than the app.
+  ///
+  /// Registered once somebody is actually signed in — a token belongs to an
+  /// account, and registering before that would attach this device to
+  /// whoever signs in next. Withdrawn on sign-out for the same reason.
+  StreamSubscription<AppState>? _sessionWatch;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _push.onReceived = () => _notificationBloc.add(const PushReceived());
+
+    // A tapped push lands on the same screen the inbox would send them to.
+    // Held here rather than in the router because this is the one place that
+    // knows which dashboard is up.
+    _push.onOpened = (route) {
+      final context = _navigatorKey.currentContext;
+
+      if (context == null || !context.mounted) return;
+
+      NotificationRouter.go(
+        context,
+        route: route,
+        isBusiness: _appBloc.state.stage == AppStage.businessDashboard,
+      );
+    };
+
+    var wasSignedIn = false;
+
+    _sessionWatch = _appBloc.stream.listen((state) {
+      final isSignedIn = state.stage == AppStage.customerDashboard ||
+          state.stage == AppStage.businessDashboard;
+
+      if (isSignedIn == wasSignedIn) return;
+
+      wasSignedIn = isSignedIn;
+
+      if (isSignedIn) {
+        _push.start();
+        _notificationBloc.add(const UnreadCountRequested());
+      } else {
+        // Without this, the next person to use a shared phone receives the
+        // last person's notifications.
+        _push.stop();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _sessionWatch?.cancel();
+    _notificationBloc.close();
     _appBloc.close();
     super.dispose();
   }
@@ -90,6 +160,7 @@ class _NeloAppState extends State<NeloApp> {
         RepositoryProvider.value(value: _discovery),
         RepositoryProvider.value(value: _syncs),
         RepositoryProvider.value(value: _wallets),
+        RepositoryProvider.value(value: _notifications),
         RepositoryProvider<DeviceContacts>.value(value: _contacts),
       ],
       child: MultiBlocProvider(
@@ -109,6 +180,7 @@ class _NeloAppState extends State<NeloApp> {
 
           // Post-auth app state.
           BlocProvider(create: (_) => NavigationBloc()),
+          BlocProvider.value(value: _notificationBloc),
           BlocProvider(create: (_) => HomeBloc(discovery: _discovery)),
           BlocProvider(
             create: (_) => SyncBloc(syncs: _syncs, contacts: _contacts),
@@ -143,6 +215,7 @@ class _NeloAppState extends State<NeloApp> {
           ),
         ],
         child: MaterialApp(
+          navigatorKey: _navigatorKey,
           title: 'Nelo',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
@@ -190,6 +263,12 @@ class _AppRouterState extends State<_AppRouter> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       context.read<WalletBloc>().add(const WalletRequested(silent: true));
+
+      // A push may have arrived while the app was closed, and the badge is on
+      // every header.
+      context
+          .read<NotificationBloc>()
+          .add(const UnreadCountRequested());
     }
   }
 

@@ -6,6 +6,7 @@ namespace App\Domain\Payments;
 
 use App\Models\Payout;
 use App\Models\TopUp;
+use App\Notifications\Events\PayoutSettled;
 use App\Support\Money;
 use Illuminate\Support\Facades\Log;
 
@@ -73,6 +74,14 @@ final class HandlePaystackEvent
             'paystack_transfer_code' => $data['transfer_code'] ?? $payout->paystack_transfer_code,
             'gateway_response' => $data,
         ])->save();
+
+        $payout->loadMissing(['user', 'bankAccount']);
+
+        $payout->user->notify(new PayoutSettled(
+            amount: Money::fromKobo($payout->amount_kobo),
+            bank: (string) $payout->bankAccount->bank_name,
+            succeeded: true,
+        ));
     }
 
     private function transferFailed(array $data, string $status): void
@@ -87,11 +96,24 @@ final class HandlePaystackEvent
             return;
         }
 
-        ($this->refundPayout)(
-            $payout,
-            $status,
-            $data['reason'] ?? $data['gateway_response'] ?? 'The transfer did not go through.',
-        );
+        $reason = $data['reason'] ?? $data['gateway_response']
+            ?? 'The transfer did not go through.';
+
+        $refunded = ($this->refundPayout)($payout, $status, $reason);
+
+        // Only when the refund actually ran. A duplicate webhook must not tell
+        // somebody twice that their withdrawal failed, and the money is back
+        // in the wallet by this point — which is what the message says.
+        if ($refunded) {
+            $payout->loadMissing(['user', 'bankAccount']);
+
+            $payout->user->notify(new PayoutSettled(
+                amount: Money::fromKobo($payout->amount_kobo),
+                bank: (string) $payout->bankAccount->bank_name,
+                succeeded: false,
+                reason: is_string($reason) ? $reason : null,
+            ));
+        }
     }
 
     private function findPayout(array $data): ?Payout

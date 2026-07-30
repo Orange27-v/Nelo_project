@@ -18,6 +18,8 @@ class BusinessAppBarActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return SharedAppBarActions(
       showSettings: showSettings,
+      accent: kBusinessAccent,
+      isBusiness: true,
       onSettingsTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const BusinessSettingsScreen()),

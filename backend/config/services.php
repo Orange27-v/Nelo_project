@@ -121,4 +121,22 @@ return [
         'webhook_secret' => env('BUNNY_WEBHOOK_SECRET'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Firebase Cloud Messaging
+    |--------------------------------------------------------------------------
+    |
+    | Push. Both may be absent — local and CI have no service account, and
+    | notifications still have to reach the inbox there, so every code path
+    | treats "not configured" as ordinary rather than as an error.
+    |
+    | The credentials path points OUTSIDE the repository. The file is a private
+    | key: it is never committed and never logged.
+    |
+    */
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID'),
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
 ];

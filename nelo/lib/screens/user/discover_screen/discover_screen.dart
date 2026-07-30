@@ -22,10 +22,6 @@ class DiscoverScreen extends StatefulWidget {
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
-  // TODO(phase-5): the Requests tab still runs on seeded data. It moves to
-  // GET /customer/syncs/requests with the rest of the sync lifecycle.
-  final List<Map<String, dynamic>> _syncRequests = kSyncRequests;
-
   /// Search is applied on top of what the server returned. The server has
   /// already applied the consent boundary — only businesses whose audience
   /// includes a category this customer chose — and typing cannot widen that.
@@ -45,6 +41,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
     // Discover and the story rail come from the same load as the home screen.
     context.read<HomeBloc>().add(const HomeRequested(silent: true));
+
+    // The Requests tab shows real asks, so they have to be loaded even when
+    // somebody came straight here without opening Syncs.
+    context.read<SyncBloc>().add(const SyncsRequested(silent: true));
   }
 
   @override
@@ -107,7 +107,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         searchController: _searchController,
         onSearchPressed: _toggleSearch,
         onClearSearchPressed: _clearSearch,
-        requestCount: _syncRequests.length,
+        requestCount: context.select<SyncBloc, int>(
+          (bloc) => bloc.state.awaitingYou.length,
+        ),
         onBackToHome: widget.onBackToHome,
       ),
       body: Column(
@@ -162,11 +164,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         'Try a different search, or widen your interests.',
                   ),
                 ),
-                _buildList(
-                  _syncRequests,
-                  SyncCardVariant.received,
-                  emptyTitle: 'No Sync Requests',
-                  emptyMessage: 'You have no new sync requests at the moment.',
+                BlocBuilder<SyncBloc, SyncState>(
+                  builder: (context, state) => _buildList(
+                    state.awaitingYou
+                        .map((request) => request.toCardData())
+                        .toList(growable: false),
+                    SyncCardVariant.received,
+                    emptyTitle: 'No sync requests',
+                    emptyMessage:
+                        'Businesses in your categories will show up here when '
+                        'they ask to connect.',
+                  ),
                 ),
               ],
             ),
@@ -215,32 +223,48 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   /// exchanged or earned, and the modal says so rather than claiming success
   /// the server has not agreed to.
   Future<void> _handleSync(Map<String, dynamic> business) async {
-    final sent = await ContactSyncModal.request(
-      context,
-      businessId: business['id'] as int,
-      businessName: (business['name'] ?? '').toString(),
-    );
+    final name = (business['name'] ?? '').toString();
+    final requestId = business['requestId'];
 
-    if (sent == true && mounted) {
+    // The two tabs mean different things by the same button. On Discover it
+    // is an ask; on Requests there is already an ask waiting, and sending a
+    // second one would leave the first unanswered while charging nobody.
+    final changed = requestId is int
+        ? await ContactSyncModal.accept(
+            context,
+            requestId: requestId,
+            businessName: name,
+          )
+        : await ContactSyncModal.request(
+            context,
+            businessId: business['id'] as int,
+            businessName: name,
+          );
+
+    if (changed == true && mounted) {
       context.read<SyncBloc>().add(const SyncsRequested(silent: true));
+      context.read<HomeBloc>().add(const HomeRequested(silent: true));
     }
   }
 
+  /// Decline a business's ask.
+  ///
+  /// Nothing is charged and nothing is disclosed — a request is not a
+  /// connection — so this is a plain confirmation rather than a warning.
   void _handleDecline(Map<String, dynamic> business) {
+    final requestId = business['requestId'];
+    final bloc = context.read<SyncBloc>();
+
+    if (requestId is! int) return;
+
     AppBottomSheet.show(
       context: context,
       child: ConfirmationSheet(
-        title: 'Decline Request',
-        message: 'Are you sure you want to decline this sync request from '
-            '${business['name']}?',
-        confirmButtonText: 'Yes, Decline',
-        onConfirm: () {
-          AppToast.show(
-            context,
-            message: 'Request declined',
-            type: ToastType.info,
-          );
-        },
+        title: 'Decline request',
+        message: 'Decline the request from ${business['name']}? Nothing is '
+            'exchanged and you can still sync with them later.',
+        confirmButtonText: 'Yes, decline',
+        onConfirm: () => bloc.add(SyncDeclined(requestId)),
       ),
     );
   }

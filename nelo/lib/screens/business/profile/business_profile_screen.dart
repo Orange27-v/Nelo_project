@@ -1,9 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/logic/blocs/business/business_bloc.dart';
-import 'package:nelo/logic/blocs/business/business_event.dart';
-import 'package:nelo/logic/blocs/business/business_state.dart';
 import 'package:nelo/models/insights.dart';
+import 'package:nelo/logic/blocs/navigation/navigation_bloc.dart';
+import 'package:nelo/logic/blocs/navigation/navigation_event.dart';
+import 'package:nelo/screens/business/profile/edit_business_sheet.dart';
+import 'package:nelo/screens/business/promotions/business_promotion_screen.dart';
 import 'package:nelo/screens/business/widgets/business_app_bar_actions.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
@@ -25,7 +27,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
   void initState() {
     super.initState();
     // The strip shows insight figures, so make sure they are loaded.
-    context.read<BusinessBloc>().add(const LoadBusinessInsights());
+    context.read<BusinessBloc>().add(const BusinessProfileRequested());
   }
 
   @override
@@ -56,14 +58,21 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
                 accent: _accent,
                 isVerified: state.isVerified,
                 actionLabel: 'Edit profile',
-                onAction: () {},
+                onAction: () => EditBusinessSheet.show(context),
               ),
               const SizedBox(height: 16),
               _StatsStrip(
                 accent: _accent,
                 items: [
                   ('${state.syncedCustomers}', 'Synced'),
-                  ('${(state.acceptanceRate * 100).round()}%', 'Accepted'),
+                  // Em dash rather than 0% before anything has been answered:
+                  // they are different claims and only one is true.
+                  (
+                    state.acceptanceRate == null
+                        ? '—'
+                        : '${state.acceptanceRate}%',
+                    'Accepted'
+                  ),
                   (compactCount(state.reach), 'Reach'),
                 ],
               ),
@@ -76,20 +85,27 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
                     title: 'Location',
                     value: state.location,
                     accent: _accent,
-                    onTap: () {},
-                  ),
-                  SettingsRow(
-                    icon: CupertinoIcons.clock,
-                    title: 'Working hours',
-                    value: state.workingHours,
-                    accent: _accent,
-                    onTap: () {},
+                    onTap: () => EditBusinessSheet.show(context),
                   ),
                   SettingsRow(
                     icon: CupertinoIcons.doc_text,
                     title: 'Description',
+                    value: state.business?.tagline ?? '',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => EditBusinessSheet.show(context),
+                  ),
+                  // Read-only, always. Verification raises visibility in
+                  // Discover, so it is granted by an administrator and never
+                  // claimed by the app — a merchant who could set it would be
+                  // buying prominence by asking for it.
+                  SettingsRow(
+                    icon: CupertinoIcons.checkmark_seal,
+                    title: 'Verification',
+                    value: switch (state.verificationTier) {
+                      'none' => 'Not verified',
+                      final tier => tier[0].toUpperCase() + tier.substring(1),
+                    },
+                    accent: _accent,
                   ),
                 ],
               ),
@@ -101,13 +117,19 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
                     icon: CupertinoIcons.chart_bar,
                     title: 'Insights',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => context
+                        .read<NavigationBloc>()
+                        .add(const BusinessTabChanged(4)),
                   ),
                   SettingsRow(
                     icon: CupertinoIcons.rocket,
-                    title: 'Promote business',
+                    title: 'Post a story',
                     accent: _accent,
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const BusinessPromotionScreen(),
+                      ),
+                    ),
                   ),
                 ],
               ),

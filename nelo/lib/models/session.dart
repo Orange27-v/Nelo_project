@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:nelo/config/legal_documents.dart';
 
 /// Where the signup funnel resumes.
 ///
@@ -187,6 +188,7 @@ class Session extends Equatable {
     required this.nextStep,
     this.business,
     this.token,
+    this.legalVersion,
   });
 
   final SessionUser user;
@@ -194,6 +196,14 @@ class Session extends Equatable {
   final OnboardingStep nextStep;
   final SessionBusiness? business;
   final String? token;
+
+  /// The version of the terms currently in force, per the server.
+  ///
+  /// The app bundles the legal text, and the server stamps its own version on
+  /// acceptance — so the two can drift. Comparing them is what stops somebody
+  /// being recorded as accepting a version of the terms this build never
+  /// displayed.
+  final String? legalVersion;
 
   factory Session.fromJson(Map<String, dynamic> json) => Session(
         user: SessionUser.fromJson(json['user'] as Map<String, dynamic>),
@@ -203,7 +213,19 @@ class Session extends Equatable {
             ? SessionBusiness.fromJson(json['business'] as Map<String, dynamic>)
             : null,
         token: json['token'] as String?,
+        legalVersion: json['legal_version'] as String?,
       );
+
+  /// Whether this build is too old to collect consent.
+  ///
+  /// True only when the server is on a version this app does not carry the
+  /// text for. Unknown versions are treated as fine: a server that stopped
+  /// sending the field must not lock everybody out of the funnel.
+  bool get needsAppUpdateForTerms {
+    final server = legalVersion;
+
+    return server != null && server != kLegalVersion;
+  }
 
   bool get isOnboarded => nextStep.isComplete;
 
@@ -221,8 +243,10 @@ class Session extends Equatable {
         nextStep: nextStep ?? this.nextStep,
         business: business ?? this.business,
         token: token,
+        legalVersion: legalVersion,
       );
 
   @override
-  List<Object?> get props => [user, profile, nextStep, business];
+  List<Object?> get props =>
+      [user, profile, nextStep, business, legalVersion];
 }

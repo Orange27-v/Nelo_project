@@ -129,6 +129,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Interest::class);
     }
 
+    /** @return HasMany<PushToken, $this> */
+    public function pushTokens(): HasMany
+    {
+        return $this->hasMany(PushToken::class);
+    }
+
     /** @return HasMany<Consent, $this> */
     public function consents(): HasMany
     {

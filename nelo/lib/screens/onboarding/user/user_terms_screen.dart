@@ -4,7 +4,9 @@ import 'package:nelo/logic/blocs/auth/user/user_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_state.dart';
 import 'package:nelo/models/legal_document.dart';
 import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
+import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/screens/headers/headers.dart';
+import 'package:nelo/widgets/stale_terms_notice.dart';
 
 /// CUSTOMER step 6 — earning terms and consent.
 ///
@@ -53,6 +55,13 @@ class _UserTermsScreenState extends State<UserTermsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
+
+    // Accepting terms this build cannot display would record a signature
+    // against text nobody was shown.
+    if (context.read<SessionRepository>().current?.needsAppUpdateForTerms ??
+        false) {
+      return StaleTermsNotice(accent: kPrimaryColor);
+    }
 
     return FunnelScaffold(
       step: 7,

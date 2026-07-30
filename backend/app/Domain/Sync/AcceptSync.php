@@ -8,6 +8,8 @@ use App\Domain\Ledger\InsufficientFunds;
 use App\Domain\Rewards\OpenReward;
 use App\Models\Connection;
 use App\Models\SyncRequest;
+use App\Notifications\Events\SyncAccepted;
+use App\Notifications\NeloNotification;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,7 +40,7 @@ final class AcceptSync
      */
     public function __invoke(SyncRequest $request): Connection
     {
-        return DB::transaction(function () use ($request) {
+        [$connection, $initiator] = DB::transaction(function () use ($request) {
             $fresh = SyncRequest::whereKey($request->id)->lockForUpdate()->first();
 
             if ($fresh === null || ! $fresh->isPending()) {
@@ -76,7 +78,45 @@ final class AcceptSync
             // Only now, and never before: acceptance is the consent.
             ($this->disclose)->forConnection($connection->load(['user', 'business']));
 
-            return $connection;
+            return [$connection, $fresh->initiator];
         });
+
+        $this->tellTheOtherSide($connection, $initiator);
+
+        return $connection;
+    }
+
+    /**
+     * Tell whoever was waiting.
+     *
+     * Sent after the transaction commits, not inside it: a notification queued
+     * within a transaction that then rolls back would announce a sync that
+     * never happened, and there is no way to take that back.
+     *
+     * Only the party who did NOT accept is told. The one who tapped accept is
+     * looking at the result already.
+     */
+    private function tellTheOtherSide(Connection $connection, string $initiator): void
+    {
+        $connection->loadMissing(['user', 'business.user']);
+
+        // A business-initiated request is accepted by the customer, so the
+        // merchant is the one who has been waiting — and who has just been
+        // charged.
+        if ($initiator === SyncRequest::FROM_BUSINESS) {
+            $connection->business->user->notify(new SyncAccepted(
+                counterpartyName: (string) $connection->user->name,
+                connectionId: $connection->id,
+                side: NeloNotification::BUSINESS,
+            ));
+
+            return;
+        }
+
+        $connection->user->notify(new SyncAccepted(
+            counterpartyName: $connection->business->name,
+            connectionId: $connection->id,
+            side: NeloNotification::CUSTOMER,
+        ));
     }
 }

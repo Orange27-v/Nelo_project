@@ -6,8 +6,11 @@ namespace App\Domain\Rewards;
 
 use App\Domain\Ledger\InsufficientFunds;
 use App\Domain\Ledger\PlaceHold;
+use App\Domain\Ledger\Wallet;
+use App\Models\Business;
 use App\Models\Connection;
 use App\Models\Reward;
+use App\Notifications\Events\WalletLow;
 use App\Support\Money;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +35,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class OpenReward
 {
+    /**
+     * How few syncs left counts as "running out".
+     *
+     * Enough warning to top up before it bites, and not so many that the
+     * notification arrives while the merchant is still comfortable.
+     */
+    private const LOW_BALANCE_SYNCS = 3;
+
     public function __construct(private readonly PlaceHold $placeHold) {}
 
     /**
@@ -46,7 +57,7 @@ final class OpenReward
         $syncPrice = Money::fromKobo((int) config('nelo.sync_price_kobo'));
 
         try {
-            return DB::transaction(function () use ($connection, $rewardAmount, $syncPrice) {
+            $opened = DB::transaction(function () use ($connection, $rewardAmount, $syncPrice) {
                 $reward = Reward::create([
                     'connection_id' => $connection->id,
                     'user_id' => $connection->user_id,
@@ -72,6 +83,10 @@ final class OpenReward
 
                 return $reward;
             });
+
+            $this->warnIfRunningOut($connection->business);
+
+            return $opened;
         } catch (QueryException $e) {
             /*
              * R5 — one reward per business, ever.
@@ -96,5 +111,35 @@ final class OpenReward
         // 23000 is the SQL standard integrity-constraint class; MySQL and
         // SQLite both report a unique violation under it.
         return $e->getCode() === '23000';
+    }
+
+    /**
+     * Tell a merchant before they run out, not after.
+     *
+     * Checked here because this is the only place money leaves a business
+     * wallet, so it is the only place the balance can newly cross the line.
+     *
+     * The threshold is a handful of syncs rather than zero: a merchant told
+     * they have run out has already stopped reaching people, and the point of
+     * the notification is to prevent that rather than to report it.
+     */
+    private function warnIfRunningOut(Business $business): void
+    {
+        $price = Money::fromKobo((int) config('nelo.sync_price_kobo'));
+
+        if ($price->isZero()) {
+            return;
+        }
+
+        $available = app(Wallet::class)->forBusiness($business)->fresh()->balance();
+        $left = intdiv($available->kobo, $price->kobo);
+
+        if ($left > self::LOW_BALANCE_SYNCS) {
+            return;
+        }
+
+        $business->loadMissing('user');
+
+        $business->user->notify(new WalletLow($available, $left));
     }
 }

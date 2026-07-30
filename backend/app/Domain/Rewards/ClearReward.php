@@ -6,6 +6,7 @@ namespace App\Domain\Rewards;
 
 use App\Domain\Ledger\CaptureHold;
 use App\Models\Reward;
+use App\Notifications\Events\RewardCleared;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,6 +66,14 @@ final class ClearReward
         );
 
         $cleared->forceFill(['settlement_transaction_id' => $transaction->id])->save();
+
+        // After the money has actually moved. A notification sent before the
+        // capture could tell somebody their reward cleared and then have the
+        // capture fail, which is the one direction of error that costs trust.
+        $cleared->user->notify(new RewardCleared(
+            businessName: $cleared->business->name,
+            amount: $cleared->amount(),
+        ));
 
         return true;
     }

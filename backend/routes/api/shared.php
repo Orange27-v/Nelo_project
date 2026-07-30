@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Shared\BankController;
 use App\Http\Controllers\Api\V1\Shared\BusinessProfileController;
 use App\Http\Controllers\Api\V1\Shared\InterestController;
 use App\Http\Controllers\Api\V1\Shared\MeController;
+use App\Http\Controllers\Api\V1\Shared\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -66,6 +67,26 @@ Route::middleware('auth:sanctum')->group(function (): void {
      * step already holding a business token.
      */
     Route::put('me/permissions', [OnboardingController::class, 'permissions']);
+
+    /*
+     * The inbox.
+     *
+     * Shared, because one account holds both profiles — but every read is
+     * scoped to the profile the current token was minted for, so a merchant
+     * never opens their dashboard to "your reward cleared".
+     */
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead']);
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead']);
+
+    /*
+     * Push registration. Forgetting on sign-out matters as much as
+     * registering: without it the next person to use a shared phone receives
+     * the last person's notifications.
+     */
+    Route::post('push-tokens', [NotificationController::class, 'registerToken']);
+    Route::delete('push-tokens', [NotificationController::class, 'forgetToken']);
 
     // NDPA rights, exercised by the data subject themselves rather than only
     // through support: see what is held, and ask to be erased.
