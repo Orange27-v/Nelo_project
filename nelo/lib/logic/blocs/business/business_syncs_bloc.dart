@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/models/connection.dart';
 import 'package:nelo/models/sync_request.dart';
@@ -199,7 +200,7 @@ class BusinessSyncsBloc extends Bloc<BusinessSyncsEvent, BusinessSyncsState> {
         status: state.hasLoaded
             ? BusinessSyncsStatus.ready
             : BusinessSyncsStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }
@@ -309,7 +310,7 @@ class BusinessSyncsBloc extends Bloc<BusinessSyncsEvent, BusinessSyncsState> {
             .toList(growable: false),
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
       add(const BusinessSyncsRequested(silent: true));
     }
   }
@@ -332,7 +333,7 @@ class BusinessSyncsBloc extends Bloc<BusinessSyncsEvent, BusinessSyncsState> {
         message: 'Removed. The reward already opened for this customer stands.',
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
       add(const BusinessSyncsRequested(silent: true));
     }
   }
@@ -350,7 +351,7 @@ class BusinessSyncsBloc extends Bloc<BusinessSyncsEvent, BusinessSyncsState> {
 
       emit(state.copyWith(message: 'Reported. Our team will review it.'));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
     }
   }
 }

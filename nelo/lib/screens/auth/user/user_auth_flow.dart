@@ -49,13 +49,27 @@ class _UserAuthFlowState extends State<UserAuthFlow> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<UserAuthBloc, UserAuthState>(
+      // Two things are worth reacting to: getting in, and being told why you
+      // did not. The second used to be dropped silently, which made a
+      // rejected signup look like a dead button.
       listenWhen: (previous, current) =>
-          previous.stage != current.stage &&
-          current.stage == UserAuthStage.authenticated,
+          (previous.stage != current.stage &&
+              current.stage == UserAuthStage.authenticated) ||
+          (current.hasError && previous.errorMessage != current.errorMessage),
       listener: (context, state) {
-        context.read<AppBloc>().add(
-              const AuthenticationSucceeded(AppRole.customer),
-            );
+        if (state.stage == UserAuthStage.authenticated) {
+          context.read<AppBloc>().add(
+                const AuthenticationSucceeded(AppRole.customer),
+              );
+
+          return;
+        }
+
+        final message = state.errorMessage;
+
+        if (message != null) {
+          AppToast.show(context, message: message, type: ToastType.error);
+        }
       },
       builder: (context, state) {
         final bloc = context.read<UserAuthBloc>();

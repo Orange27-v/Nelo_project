@@ -28,13 +28,27 @@ class BusinessAuthFlow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<BusinessAuthBloc, BusinessAuthState>(
+      // Two things are worth reacting to: getting in, and being told why you
+      // did not. The second used to be dropped silently, which made a
+      // rejected signup look like a dead button.
       listenWhen: (previous, current) =>
-          previous.stage != current.stage &&
-          current.stage == BusinessAuthStage.authenticated,
+          (previous.stage != current.stage &&
+              current.stage == BusinessAuthStage.authenticated) ||
+          (current.hasError && previous.errorMessage != current.errorMessage),
       listener: (context, state) {
-        context.read<AppBloc>().add(
-              const AuthenticationSucceeded(AppRole.business),
-            );
+        if (state.stage == BusinessAuthStage.authenticated) {
+          context.read<AppBloc>().add(
+                const AuthenticationSucceeded(AppRole.business),
+              );
+
+          return;
+        }
+
+        final message = state.errorMessage;
+
+        if (message != null) {
+          AppToast.show(context, message: message, type: ToastType.error);
+        }
       },
       builder: (context, state) {
         final bloc = context.read<BusinessAuthBloc>();

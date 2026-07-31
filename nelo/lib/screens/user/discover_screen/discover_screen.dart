@@ -226,24 +226,33 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final name = (business['name'] ?? '').toString();
     final requestId = business['requestId'];
 
+    // Read before the await: the modal is a route, and by the time it closes
+    // this context may no longer be mounted.
+    final syncs = context.read<SyncBloc>();
+    final home = context.read<HomeBloc>();
+
     // The two tabs mean different things by the same button. On Discover it
     // is an ask; on Requests there is already an ask waiting, and sending a
     // second one would leave the first unanswered while charging nobody.
-    final changed = requestId is int
-        ? await ContactSyncModal.accept(
+    // Started before awaiting either, so `context` is only ever used
+    // synchronously.
+    final opening = requestId is int
+        ? ContactSyncModal.accept(
             context,
             requestId: requestId,
             businessName: name,
           )
-        : await ContactSyncModal.request(
+        : ContactSyncModal.request(
             context,
             businessId: business['id'] as int,
             businessName: name,
           );
 
-    if (changed == true && mounted) {
-      context.read<SyncBloc>().add(const SyncsRequested(silent: true));
-      context.read<HomeBloc>().add(const HomeRequested(silent: true));
+    final changed = await opening;
+
+    if (changed == true) {
+      syncs.add(const SyncsRequested(silent: true));
+      home.add(const HomeRequested(silent: true));
     }
   }
 

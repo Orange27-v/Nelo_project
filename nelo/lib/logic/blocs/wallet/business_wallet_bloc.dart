@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/models/money.dart';
 import 'package:nelo/models/wallet.dart';
@@ -147,7 +148,7 @@ class BusinessWalletBloc
         status: state.hasLoaded
             ? BusinessWalletStatus.ready
             : BusinessWalletStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }

@@ -1,4 +1,4 @@
-package com.example.nelo
+package ng.nelo.app
 
 import io.flutter.embedding.android.FlutterActivity
 

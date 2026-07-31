@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/models/lead.dart';
 
@@ -160,7 +161,7 @@ class LeadsBloc extends Bloc<LeadsEvent, LeadsState> {
     } on ApiException catch (error) {
       emit(state.copyWith(
         status: state.hasLoaded ? LeadsStatus.ready : LeadsStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }

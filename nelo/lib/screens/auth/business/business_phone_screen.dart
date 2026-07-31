@@ -3,6 +3,7 @@ import 'package:nelo/logic/blocs/auth/business/business_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_event.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_state.dart';
 import 'package:nelo/screens/auth/shared/funnel_scaffold.dart';
+import 'package:nelo/models/nigerian_phone.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
 /// BUSINESS phone entry. Serves both branches:
@@ -22,7 +23,9 @@ class BusinessPhoneScreen extends StatefulWidget {
 
 class _BusinessPhoneScreenState extends State<BusinessPhoneScreen> {
   final _controller = TextEditingController();
-  String _completeNumber = '';
+  /// Whatever the field currently holds. Not sent as-is — the field appends
+  /// the dial code to the raw input, so `0803…` becomes `+2340803…`.
+  String _typed = '';
 
   @override
   void dispose() {
@@ -30,11 +33,16 @@ class _BusinessPhoneScreenState extends State<BusinessPhoneScreen> {
     super.dispose();
   }
 
-  bool get _isValid => _completeNumber.length >= 10;
+  bool get _isValid => NigerianPhone.isValid(_typed);
 
   void _submit() {
-    if (!_isValid) return;
-    context.read<BusinessAuthBloc>().add(BusinessPhoneSubmitted(_completeNumber));
+    // Normalised here rather than at the field, so what reaches the API is
+    // always E.164 whatever shape somebody typed it in.
+    final phone = NigerianPhone.tryParse(_typed);
+
+    if (phone == null) return;
+
+    context.read<BusinessAuthBloc>().add(BusinessPhoneSubmitted(phone.e164));
   }
 
   @override
@@ -78,7 +86,7 @@ class _BusinessPhoneScreenState extends State<BusinessPhoneScreen> {
             controller: _controller,
             labelText: 'Business WhatsApp Number',
             hintText: '801 234 5678',
-            onChanged: (value) => setState(() => _completeNumber = value),
+            onChanged: (value) => setState(() => _typed = value),
           ),
         ],
       ),

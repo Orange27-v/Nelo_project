@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/onboarding_repository.dart';
 import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/models/customer_profile.dart';
@@ -60,7 +61,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       emit(state.copyWith(
         status: state.hasLoaded ? UserStatus.ready : UserStatus.failed,
         user: session?.user,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }
@@ -141,7 +142,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
 
       emit(state.copyWith(user: session.user, isSubmitting: false));
     } on ApiException catch (error) {
-      emit(state.copyWith(isSubmitting: false, message: error.message));
+      emit(state.copyWith(isSubmitting: false, message: friendlyError(error)));
     }
   }
 
@@ -158,7 +159,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
 
       emit(state.copyWith(user: session.user, isSubmitting: false));
     } on ApiException catch (error) {
-      emit(state.copyWith(isSubmitting: false, message: error.message));
+      emit(state.copyWith(isSubmitting: false, message: friendlyError(error)));
     }
   }
 
@@ -178,7 +179,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
 
       emit(state.copyWith(user: session.user, isSubmitting: false));
     } on ApiException catch (error) {
-      emit(state.copyWith(isSubmitting: false, message: error.message));
+      emit(state.copyWith(isSubmitting: false, message: friendlyError(error)));
     }
   }
 

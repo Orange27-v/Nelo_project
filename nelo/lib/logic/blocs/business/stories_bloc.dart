@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/models/business_story.dart';
 import 'package:nelo/services/tus_uploader.dart';
@@ -150,7 +151,7 @@ class StoriesBloc extends Bloc<StoriesEvent, StoriesState> {
     } on ApiException catch (error) {
       emit(state.copyWith(
         status: state.hasLoaded ? StoriesStatus.ready : StoriesStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }
@@ -186,6 +187,9 @@ class StoriesBloc extends Bloc<StoriesEvent, StoriesState> {
 
       add(const StoriesRequested(silent: true));
     } on UploadException catch (error) {
+      // Already written for a person by the uploader, and more specific than
+      // anything a generic mapper could say — it knows whether the window
+      // expired or the connection dropped.
       emit(state.copyWith(
         isUploading: false,
         progress: 0,
@@ -196,11 +200,10 @@ class StoriesBloc extends Bloc<StoriesEvent, StoriesState> {
         isUploading: false,
         progress: 0,
         message: switch (error) {
-          ValidationException() => error.message,
           ForbiddenException() =>
             'Your plan does not include that story length.',
           NetworkException() => 'No connection. Nothing was posted.',
-          _ => error.message,
+          _ => friendlyError(error),
         },
       ));
     }
@@ -219,7 +222,7 @@ class StoriesBloc extends Bloc<StoriesEvent, StoriesState> {
             .toList(growable: false),
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
       add(const StoriesRequested(silent: true));
     }
   }

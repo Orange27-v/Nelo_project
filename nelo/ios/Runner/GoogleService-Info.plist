@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.nelo</string>
+	<string>ng.nelo.app</string>
 	<key>PROJECT_ID</key>
 	<string>nelopushnotifications</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:481205776394:ios:f2768ff354a3a1c400aff3</string>
+	<string>1:481205776394:ios:2ec6b04b0a6e9af800aff3</string>
 </dict>
 </plist>

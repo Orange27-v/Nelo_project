@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/sync_repository.dart';
 import 'package:nelo/models/connection.dart';
 import 'package:nelo/models/sync_request.dart';
@@ -162,7 +163,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
         // A failed refresh keeps what is already on screen. A first load with
         // nothing to keep is the only one that gets an error page.
         status: state.hasLoaded ? SyncStatus.ready : SyncStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }
@@ -194,7 +195,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
             .toList(growable: false),
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
       add(const SyncsRequested(silent: true));
     }
   }
@@ -213,7 +214,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
         ],
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
       add(const SyncsRequested(silent: true));
     }
   }
@@ -235,7 +236,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
         message: 'Reported. Our team will review it.',
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
     }
   }
 }

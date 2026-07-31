@@ -60,7 +60,7 @@ class _UserTermsScreenState extends State<UserTermsScreen> {
     // against text nobody was shown.
     if (context.read<SessionRepository>().current?.needsAppUpdateForTerms ??
         false) {
-      return StaleTermsNotice(accent: kPrimaryColor);
+      return const StaleTermsNotice(accent: kPrimaryColor);
     }
 
     return FunnelScaffold(

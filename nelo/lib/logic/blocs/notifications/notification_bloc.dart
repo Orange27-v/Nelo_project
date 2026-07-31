@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/notification_repository.dart';
 import 'package:nelo/models/app_notification.dart';
 
@@ -127,7 +128,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         status: state.hasLoaded
             ? NotificationStatus.ready
             : NotificationStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }
@@ -185,7 +186,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     try {
       await _notifications.markAllRead();
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
       add(const NotificationsRequested(silent: true));
     }
   }

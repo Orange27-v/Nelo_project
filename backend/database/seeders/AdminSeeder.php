@@ -23,15 +23,23 @@ class AdminSeeder extends Seeder
             return;
         }
 
+        // Read from the environment rather than written here: this file is
+        // in version control and a password committed to it is a password
+        // everyone with repository access has.
+        $email = (string) env('ADMIN_EMAIL', 'owner@nelo.app');
+        $password = (string) env('ADMIN_PASSWORD', 'password');
+
         Admin::updateOrCreate(
-            ['email' => 'owner@nelo.app'],
+            ['email' => $email],
             [
-                'name' => 'Nelo Owner',
-                'password' => 'password',
+                'name' => (string) env('ADMIN_NAME', 'Nelo Owner'),
+                'password' => $password,
                 'role' => Admin::OWNER,
             ],
         );
 
-        $this->command->info('Admin seeded: owner@nelo.app / password');
+        // The password is deliberately not echoed — a terminal scrollback and
+        // a CI log are both places it would outlive this command.
+        $this->command->info("Admin seeded: {$email}");
     }
 }

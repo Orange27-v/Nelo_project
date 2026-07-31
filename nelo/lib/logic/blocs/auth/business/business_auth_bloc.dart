@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/onboarding_repository.dart';
 import 'package:nelo/data/repositories/session_repository.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_event.dart';
@@ -344,7 +345,9 @@ class BusinessAuthBloc extends Bloc<BusinessAuthEvent, BusinessAuthState> {
   BusinessAuthState _failed(ApiException e) => state.copyWith(
         status: BusinessAuthStatus.failure,
         errorCode: e.code,
-        errorMessage: e.message,
+        // The screen shows this verbatim, so it is written for a person
+        // rather than passed through from the wire.
+        errorMessage: friendlyError(e),
         fieldErrors: e is ValidationException ? e.errors : const {},
       );
 }

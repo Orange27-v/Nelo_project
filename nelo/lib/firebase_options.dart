@@ -51,18 +51,17 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyArNkoxhirIOSLXEzLj1exKCTdgrLXaGyA',
-    appId: '1:481205776394:android:08976e89d14bbc7c00aff3',
+    appId: '1:481205776394:android:f646e98a5ef8536900aff3',
     messagingSenderId: '481205776394',
     projectId: 'nelopushnotifications',
     storageBucket: 'nelopushnotifications.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCMNcxD8kIvTzui1EvMgwjjF26g6oc4hmk',
-    appId: '1:481205776394:ios:f2768ff354a3a1c400aff3',
+    appId: '1:481205776394:ios:2ec6b04b0a6e9af800aff3',
     messagingSenderId: '481205776394',
     projectId: 'nelopushnotifications',
     storageBucket: 'nelopushnotifications.firebasestorage.app',
-    iosBundleId: 'com.example.nelo',
+    iosBundleId: 'ng.nelo.app',
   );
 }

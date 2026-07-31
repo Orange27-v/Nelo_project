@@ -32,7 +32,7 @@ class _BusinessTermsScreenState extends State<BusinessTermsScreen> {
     // against text nobody was shown.
     if (context.read<SessionRepository>().current?.needsAppUpdateForTerms ??
         false) {
-      return StaleTermsNotice(accent: kBusinessAccent);
+      return const StaleTermsNotice(accent: kBusinessAccent);
     }
 
     return FunnelScaffold(

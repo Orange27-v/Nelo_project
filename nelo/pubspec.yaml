@@ -127,4 +127,3 @@ flutter:
 
 dependency_overrides:
   url_launcher_ios: ^6.3.0
-  win32: ^5.5.0

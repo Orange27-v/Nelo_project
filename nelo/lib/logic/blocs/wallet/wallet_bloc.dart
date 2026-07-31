@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/wallet_repository.dart';
 import 'package:nelo/models/wallet.dart';
 
@@ -62,7 +63,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
         // load with nothing to keep is the only one that gets an error page —
         // a blank balance is more alarming than a stale one.
         status: state.hasLoaded ? WalletStatus.ready : WalletStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }
@@ -79,7 +80,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
             event.page == 1 ? page : [...state.transactions, ...page],
       ));
     } on ApiException catch (error) {
-      emit(state.copyWith(message: error.message));
+      emit(state.copyWith(message: friendlyError(error)));
     }
   }
 

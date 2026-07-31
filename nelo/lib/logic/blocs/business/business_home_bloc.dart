@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/models/lead.dart';
 import 'package:nelo/models/wallet.dart';
@@ -103,7 +104,7 @@ class BusinessHomeBloc extends Bloc<BusinessHomeEvent, BusinessHomeState> {
         status: state.hasLoaded
             ? BusinessHomeStatus.ready
             : BusinessHomeStatus.failed,
-        message: error.message,
+        message: friendlyError(error),
       ));
     }
   }

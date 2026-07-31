@@ -43,11 +43,19 @@ final class PhoneNumber
         $digits = preg_replace('/\D/', '', $input) ?? '';
 
         // 0803… → 803…; 234803… → 803…; +234803… → 803…
-        $national = match (true) {
-            str_starts_with($digits, self::COUNTRY_CODE) => substr($digits, 3),
-            str_starts_with($digits, '0') => substr($digits, 1),
-            default => $digits,
-        };
+        //
+        // Country code first, then the trunk zero, and both if present:
+        // people write "+234 0803…" often enough that refusing it is a
+        // support ticket rather than a safeguard. After a country code a
+        // leading zero is never part of the number, so dropping it cannot be
+        // ambiguous.
+        $national = str_starts_with($digits, self::COUNTRY_CODE)
+            ? substr($digits, 3)
+            : $digits;
+
+        if (str_starts_with($national, '0')) {
+            $national = substr($national, 1);
+        }
 
         if (strlen($national) !== 10) {
             throw new InvalidArgumentException(

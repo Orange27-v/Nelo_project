@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_exception.dart';
+import 'package:nelo/data/friendly_error.dart';
 import 'package:nelo/data/repositories/sync_repository.dart';
 import 'package:nelo/services/device_contacts.dart';
 
@@ -129,6 +130,8 @@ class ContactSyncBloc extends Bloc<ContactSyncEvent, ContactSyncState> {
     } on ContactWriteException catch (error) {
       emit(state.copyWith(
         stage: ContactSyncStage.writeFailed,
+        // The address book's own reason, which says whether it was refused
+        // permission or the phone simply would not save it.
         message: error.message,
       ));
     }
