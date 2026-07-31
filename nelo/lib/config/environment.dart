@@ -32,6 +32,19 @@ class Environment {
     return 'http://$host:8000/api/v1';
   }
 
+  /// Where files served by the API host live.
+  ///
+  /// The API answers with rooted paths for uploaded artwork — "/storage/..." —
+  /// rather than absolute URLs, because the server does not know the host the
+  /// device reached it on. Joining them needs the origin without the version
+  /// prefix.
+  static String get assetBaseUrl {
+    final base = apiBaseUrl;
+    final api = base.indexOf('/api/');
+
+    return api == -1 ? base : base.substring(0, api);
+  }
+
   /// Slow enough for a Nigerian mobile network on a bad day, short enough that
   /// a dead connection does not leave a spinner on screen for a minute.
   static const connectTimeout = Duration(seconds: 15);

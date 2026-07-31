@@ -4,6 +4,7 @@ import 'package:nelo/data/api_exception.dart';
 import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/models/business_card.dart';
 import 'package:nelo/models/customer_home.dart';
+import 'package:nelo/models/home_banner.dart';
 import 'package:nelo/models/story.dart';
 
 sealed class HomeEvent extends Equatable {
@@ -33,6 +34,7 @@ class HomeState extends Equatable {
     this.home,
     this.discover = const [],
     this.stories = const [],
+    this.banners = const [],
     this.errorMessage,
   });
 
@@ -40,6 +42,11 @@ class HomeState extends Equatable {
   final CustomerHome? home;
   final List<BusinessCard> discover;
   final List<Story> stories;
+
+  /// The promotional carousel, from the back office. Empty is ordinary and
+  /// the slider collapses rather than reserving space for nothing.
+  final List<HomeBanner> banners;
+
   final String? errorMessage;
 
   bool get isLoading => status == HomeStatus.loading;
@@ -51,6 +58,7 @@ class HomeState extends Equatable {
     CustomerHome? home,
     List<BusinessCard>? discover,
     List<Story>? stories,
+    List<HomeBanner>? banners,
     String? errorMessage,
     bool clearError = false,
   }) =>
@@ -59,19 +67,21 @@ class HomeState extends Equatable {
         home: home ?? this.home,
         discover: discover ?? this.discover,
         stories: stories ?? this.stories,
+        banners: banners ?? this.banners,
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       );
 
   @override
-  List<Object?> get props => [status, home, discover, stories, errorMessage];
+  List<Object?> get props =>
+      [status, home, discover, stories, banners, errorMessage];
 }
 
 /// The customer dashboard's home screen.
 ///
-/// Three calls, run together rather than in sequence: the summary is one
-/// endpoint by design, and Discover and the story rail paginate separately.
-/// Waiting for them one after another would be three round trips on a mobile
-/// network before the balance appears.
+/// Four calls, run together rather than in sequence: the summary is one
+/// endpoint by design, and Discover, the story rail and the carousel are all
+/// separate concerns. Waiting for them one after another would be four round
+/// trips on a mobile network before the balance appears.
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   HomeBloc({required DiscoveryRepository discovery})
       : _discovery = discovery,
@@ -91,6 +101,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _discovery.home(),
         _discovery.discover(),
         _discovery.stories(),
+        _discovery.banners(),
       ]);
 
       emit(state.copyWith(
@@ -98,6 +109,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         home: results[0] as CustomerHome,
         discover: results[1] as List<BusinessCard>,
         stories: results[2] as List<Story>,
+        banners: results[3] as List<HomeBanner>,
         clearError: true,
       ));
     } on ApiException catch (e) {

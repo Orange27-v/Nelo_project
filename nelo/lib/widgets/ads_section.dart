@@ -1,50 +1,95 @@
+import 'dart:async';
+
+import 'package:nelo/models/home_banner.dart';
 import 'package:nelo/screens/headers/headers.dart';
 
+/// The promotional carousel.
+///
+/// The artwork comes from the back office rather than the bundle, so a
+/// promotion can change without an app release. Nothing to show is an ordinary
+/// state — the widget takes up no height at all rather than reserving a strip
+/// for images that are not coming.
 class AdsSection extends StatefulWidget {
-  final List<String> imagePaths;
-  final bool showDismissButton; // New parameter
-
   const AdsSection({
     super.key,
-    required this.imagePaths,
-    this.showDismissButton = true, // Default to showing the button
+    required this.banners,
+    this.showDismissButton = true,
+    this.height = 120,
   });
+
+  final List<HomeBanner> banners;
+  final bool showDismissButton;
+
+  /// The strip's height when there is something in it. Not applied when the
+  /// list is empty: an empty carousel occupies nothing at all.
+  final double height;
 
   @override
   State<AdsSection> createState() => _AdsSectionState();
 }
 
 class _AdsSectionState extends State<AdsSection> {
-  late PageController _pageController;
+  final _pageController = PageController();
+
   int _currentPage = 0;
   bool _isDismissed = false;
+
+  /// Held so it can be cancelled on dispose.
+  ///
+  /// The previous version rescheduled itself with Future.delayed and checked
+  /// `mounted` on the way in, which leaves a pending timer behind after the
+  /// tree is gone — enough to fail any widget test that ends while one is
+  /// still outstanding.
+  Timer? _autoSlide;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: 0);
-    if (widget.imagePaths.length > 1) {
-      _startAutoSlide();
+    _restartAutoSlide();
+  }
+
+  @override
+  void didUpdateWidget(AdsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // The list arrives after the first build, because it is fetched. The timer
+    // has to start when it lands rather than only in initState.
+    if (oldWidget.banners.length != widget.banners.length) {
+      _restartAutoSlide();
     }
   }
 
-  void _startAutoSlide() {
-    Future.delayed(const Duration(seconds: 3), () {
-      if (!mounted || widget.imagePaths.length <= 1) return;
-      final nextPage = (_currentPage + 1) % widget.imagePaths.length;
+  void _restartAutoSlide() {
+    _autoSlide?.cancel();
+
+    if (widget.banners.length < 2) return;
+
+    _autoSlide = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_pageController.hasClients) return;
+
       _pageController.animateToPage(
-        nextPage,
+        (_currentPage + 1) % widget.banners.length,
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
       );
-      _startAutoSlide();
     });
   }
 
   @override
   void dispose() {
+    _autoSlide?.cancel();
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _open(HomeBanner banner) async {
+    final url = Uri.tryParse(banner.linkUrl ?? '');
+
+    if (url == null) return;
+
+    // A promotion that will not open is not worth interrupting anybody over.
+    await launchUrl(url, mode: LaunchMode.externalApplication)
+        .onError((_, __) => false);
   }
 
   @override
@@ -52,7 +97,9 @@ class _AdsSectionState extends State<AdsSection> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    if (_isDismissed || widget.imagePaths.isEmpty) {
+    // Nothing to advertise: no strip, no dots, no gap. The screen closes up
+    // around it rather than leaving a hole where a banner would have been.
+    if (_isDismissed || widget.banners.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -62,32 +109,29 @@ class _AdsSectionState extends State<AdsSection> {
         Column(
           children: [
             SizedBox(
-              height: 120, // Height of the ad slider
+              height: widget.height,
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: widget.imagePaths.length,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPage = index;
-                  });
-                },
+                itemCount: widget.banners.length,
+                onPageChanged: (index) => setState(() => _currentPage = index),
                 itemBuilder: (context, index) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        image: DecorationImage(
-                          image: AssetImage(widget.imagePaths[index]),
-                          fit: BoxFit.cover,
+                  final banner = widget.banners[index];
+
+                  return GestureDetector(
+                    onTap: banner.isTappable ? () => _open(banner) : null,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: CachedNetworkImage(
+                        imageUrl: banner.imageUrl,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        placeholder: (context, _) => Container(
+                          color: colorScheme.onSurface.withValues(alpha: 0.04),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        // A promotion that will not load is not worth an error
+                        // glyph on somebody's dashboard.
+                        errorWidget: (context, _, __) =>
+                            const SizedBox.shrink(),
                       ),
                     ),
                   );
@@ -95,11 +139,11 @@ class _AdsSectionState extends State<AdsSection> {
               ),
             ),
             const SizedBox(height: 8),
-            if (widget.imagePaths.length > 1)
+            if (widget.banners.length > 1)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
-                  widget.imagePaths.length,
+                  widget.banners.length,
                   (index) => AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -116,16 +160,12 @@ class _AdsSectionState extends State<AdsSection> {
               ),
           ],
         ),
-        if (widget.showDismissButton) // Conditionally show the dismiss button
+        if (widget.showDismissButton)
           Positioned(
             top: -4,
             right: -4,
             child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  _isDismissed = true;
-                });
-              },
+              onTap: () => setState(() => _isDismissed = true),
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
@@ -135,7 +175,7 @@ class _AdsSectionState extends State<AdsSection> {
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 4,
-                    )
+                    ),
                   ],
                 ),
                 child: Icon(

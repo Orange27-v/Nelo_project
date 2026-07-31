@@ -1,6 +1,7 @@
 import 'package:nelo/data/api_client.dart';
 import 'package:nelo/models/business_card.dart';
 import 'package:nelo/models/customer_home.dart';
+import 'package:nelo/models/home_banner.dart';
 import 'package:nelo/models/story.dart';
 
 /// What a customer sees: their home screen, Discover, and the story rail.
@@ -32,6 +33,19 @@ class DiscoveryRepository {
 
     return (body['data'] as List)
         .map((json) => BusinessCard.fromJson(json as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  /// The promotional carousel.
+  ///
+  /// Managed in the back office rather than compiled into the app, so a
+  /// promotion can change without a release. An empty list is an ordinary
+  /// answer and the carousel collapses.
+  Future<List<HomeBanner>> banners() async {
+    final body = await _api.get('/banners');
+
+    return (body['data'] as List)
+        .map((json) => HomeBanner.fromJson(json as Map<String, dynamic>))
         .toList(growable: false);
   }
 

@@ -1,60 +1,96 @@
+import 'dart:async';
+
 import 'package:nelo/models/business_card.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/widgets/contact_sync_modal.dart';
 
+/// Businesses worth syncing with, as a carousel.
+///
+/// Shows at most [maxSlides]. Discover pages far beyond that, and a carousel
+/// somebody has to sit through forty slides of is a list wearing the wrong
+/// clothes — the Discover tab is where the whole set belongs.
+///
+/// With nothing to show it occupies no height at all. A new customer whose
+/// categories have no businesses in them yet should not be given a blank strip
+/// and a row of dots to look at.
 class DiscoverBusinesses extends StatefulWidget {
   /// Businesses whose audience includes a category this customer chose.
   /// The server applies that boundary; nothing here can widen it.
   final List<BusinessCard> businesses;
 
-  const DiscoverBusinesses({super.key, required this.businesses});
+  /// How many the carousel will hold.
+  final int maxSlides;
+
+  const DiscoverBusinesses({
+    super.key,
+    required this.businesses,
+    this.maxSlides = 5,
+  });
 
   @override
   State<DiscoverBusinesses> createState() => _DiscoverBusinessesState();
 }
 
 class _DiscoverBusinessesState extends State<DiscoverBusinesses> {
-  late PageController _pageController;
+  final PageController _pageController = PageController();
+
   int _currentPage = 0;
+
+  /// Held so it can be cancelled.
+  ///
+  /// This used to be a self-rescheduling Future.delayed that took the modulus
+  /// of the list length — which divides by zero the moment the list is empty,
+  /// and an empty list is exactly what a brand new customer has.
+  Timer? _autoSlideTimer;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
-
-    // Auto-slide every 5 seconds
-    Future.delayed(const Duration(seconds: 2), () {
-      _autoSlide();
-    });
+    _restartAutoSlide();
   }
 
-  void _autoSlide() {
-    if (!mounted) return;
+  @override
+  void didUpdateWidget(DiscoverBusinesses oldWidget) {
+    super.didUpdateWidget(oldWidget);
 
-    Future.delayed(const Duration(seconds: 5), () {
-      if (!mounted) return;
+    // The list is fetched, so it arrives after the first build.
+    if (oldWidget.businesses.length != widget.businesses.length) {
+      _restartAutoSlide();
+    }
+  }
 
-      final nextPage = (_currentPage + 1) % businesses.length;
+  void _restartAutoSlide() {
+    _autoSlideTimer?.cancel();
+
+    if (businesses.length < 2) return;
+
+    _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_pageController.hasClients) return;
+
       _pageController.animateToPage(
-        nextPage,
+        (_currentPage + 1) % businesses.length,
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOut,
       );
-      _autoSlide();
     });
   }
 
   @override
   void dispose() {
+    _autoSlideTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }
 
-  /// The carousel's content, from the server.
-  List<BusinessCard> get businesses => widget.businesses;
+  /// The carousel's content, from the server, capped.
+  List<BusinessCard> get businesses => widget.businesses.length <= widget.maxSlides
+      ? widget.businesses
+      : widget.businesses.take(widget.maxSlides).toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
+    if (businesses.isEmpty) return const SizedBox.shrink();
+
     return Column(
       children: [
         SizedBox(
