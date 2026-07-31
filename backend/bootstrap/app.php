@@ -38,6 +38,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'profile' => EnsureActiveProfile::class,
             'admin' => EnsureAdmin::class,
         ]);
+
+        // There is no login page to send anybody to — the only web route is the
+        // landing page. Without this, an unauthenticated request that omits
+        // `Accept: application/json` makes Laravel look up a `login` route,
+        // which throws, so a probe of a protected URL answers 500 and writes a
+        // stack trace to the log instead of simply saying 401.
+        $middleware->redirectGuestsTo(fn (): ?string => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

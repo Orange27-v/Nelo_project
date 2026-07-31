@@ -26,14 +26,13 @@ class AdminSeeder extends Seeder
         // Read from the environment rather than written here: this file is
         // in version control and a password committed to it is a password
         // everyone with repository access has.
-        $email = (string) env('ADMIN_EMAIL', 'owner@nelo.app');
-        $password = (string) env('ADMIN_PASSWORD', 'password');
+        $email = (string) config('nelo.admin.email');
 
         Admin::updateOrCreate(
             ['email' => $email],
             [
-                'name' => (string) env('ADMIN_NAME', 'Nelo Owner'),
-                'password' => $password,
+                'name' => (string) config('nelo.admin.name'),
+                'password' => (string) config('nelo.admin.password'),
                 'role' => Admin::OWNER,
             ],
         );

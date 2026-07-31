@@ -130,4 +130,22 @@ return [
         'max_sends_per_hour' => 5, // per phone number
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | First administrator
+    |--------------------------------------------------------------------------
+    |
+    | Read by AdminSeeder, which refuses to run in production. Kept here rather
+    | than read from env() at the call site so the values survive a cached
+    | config — env() returns null once config:cache has run, which would seed
+    | an administrator with no email and no password.
+    |
+    */
+
+    'admin' => [
+        'email' => env('ADMIN_EMAIL', 'owner@nelo.app'),
+        'name' => env('ADMIN_NAME', 'Nelo Owner'),
+        'password' => env('ADMIN_PASSWORD', 'password'),
+    ],
+
 ];
