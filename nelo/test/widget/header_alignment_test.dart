@@ -16,11 +16,14 @@ import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/logic/blocs/home/home_bloc.dart';
 import 'package:nelo/models/business_card.dart';
 import 'package:nelo/models/customer_home.dart';
+import 'package:nelo/models/home_banner.dart';
 import 'package:nelo/models/story.dart';
 import 'package:nelo/widgets/balance_card.dart';
 import 'package:nelo/widgets/custom_app_bar.dart';
 
 import '../support/notification_fakes.dart';
+import '../support/session_fakes.dart';
+import '../support/update_fakes.dart';
 
 /// Header icons must line up with the screen's content margin.
 ///
@@ -186,6 +189,14 @@ void main() {
         MaterialApp(
           home: MultiBlocProvider(
             providers: [
+              // The header greets whoever is signed in, so the session has to
+              // be real here or it cannot render at all.
+              BlocProvider(create: (_) => signedInApp(customerSession)),
+
+              // The update gate wraps the whole app; without this the screen
+              // being measured is replaced by it.
+              BlocProvider(create: (_) => currentBuildBloc()),
+
               // The home screen is server-driven now, so it needs a bloc with
               // something in it — otherwise it renders a spinner and there is
               // no header or card to measure.
@@ -227,6 +238,9 @@ void main() {
         MaterialApp(
           home: MultiBlocProvider(
             providers: [
+              BlocProvider(create: (_) => signedInApp(businessSession)),
+              BlocProvider(create: (_) => currentBuildBloc()),
+
               // The dashboard is server-driven now, so it needs a loaded bloc
               // — otherwise it renders a spinner and there is no header to
               // measure.
@@ -307,7 +321,7 @@ void main() {
   });
 }
 
-/// Answers the home screen's three calls immediately, so the widgets under
+/// Answers the home screen's four calls immediately, so the widgets under
 /// test are the real ones rather than a loading spinner.
 class _StubDiscovery implements DiscoveryRepository {
   @override
@@ -338,6 +352,12 @@ class _StubDiscovery implements DiscoveryRepository {
 
   @override
   Future<List<Story>> stories({int page = 1}) async => const [];
+
+  // No promotion running. The header is what these tests measure, and an
+  // empty carousel is the state that leaves the least between it and the card
+  // below.
+  @override
+  Future<List<HomeBanner>> banners() async => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

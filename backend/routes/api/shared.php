@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Customer\OnboardingController;
+use App\Http\Controllers\Api\V1\Shared\AppVersionController;
 use App\Http\Controllers\Api\V1\Shared\AuthController;
 use App\Http\Controllers\Api\V1\Shared\BankController;
+use App\Http\Controllers\Api\V1\Shared\BannerController;
 use App\Http\Controllers\Api\V1\Shared\BusinessProfileController;
 use App\Http\Controllers\Api\V1\Shared\InterestController;
 use App\Http\Controllers\Api\V1\Shared\MeController;
@@ -29,12 +31,30 @@ Route::get('interests', [InterestController::class, 'index'])
     ->middleware('throttle:60,1');
 
 /*
+ * The oldest build still allowed to run. Public for the same reason the
+ * catalogue is: a build that is too old has to be stoppable before anybody
+ * signs in, and putting this behind auth risks it being unreachable to the
+ * very app it exists to stop. The answer is identical for every device on the
+ * platform, so there is nothing in it to protect.
+ */
+Route::get('app-version', AppVersionController::class)
+    ->middleware('throttle:60,1');
+
+/*
  * The bank list, with the codes a payout recipient needs. Authenticated —
  * it is only reached from the withdrawal screen, and there is no reason to
  * let anonymous traffic drive calls to Paystack on our key.
  */
 Route::get('banks', BankController::class)
     ->middleware(['auth:sanctum', 'throttle:30,1']);
+
+/*
+ * The home-screen carousel. Authenticated, because it only ever renders on a
+ * signed-in dashboard, and an empty list is an ordinary answer rather than an
+ * error — the app collapses the slider when nothing comes back.
+ */
+Route::get('banners', BannerController::class)
+    ->middleware(['auth:sanctum', 'throttle:60,1']);
 
 Route::prefix('auth')->group(function (): void {
     /*

@@ -66,7 +66,18 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen>
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
-        child: BlocBuilder<BusinessHomeBloc, BusinessHomeState>(
+        child: BlocConsumer<BusinessHomeBloc, BusinessHomeState>(
+          // Same reasoning as the customer dashboard: a failed refresh keeps
+          // the last figures, so the failure needs saying out loud.
+          listenWhen: (previous, current) =>
+              current.message != null &&
+              previous.message != current.message &&
+              current.hasLoaded,
+          listener: (context, state) => AppToast.show(
+            context,
+            message: state.message!,
+            type: ToastType.error,
+          ),
           builder: (context, state) {
             if (state.status == BusinessHomeStatus.failed) {
               return _CouldNotLoad(
@@ -95,7 +106,14 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen>
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const BusinessAppBar(),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 12),
+
+                    // Same card as the customer dashboard: it is one binary,
+                    // so a merchant is exactly as out of date as a customer on
+                    // the same phone.
+                    const UpdateNudge(padding: EdgeInsets.only(bottom: 8)),
+
+                    const SizedBox(height: 20),
                     Padding(
                       padding: _contentMargin,
                       child: BusinessSummaryCard(

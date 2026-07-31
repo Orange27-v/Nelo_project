@@ -65,10 +65,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0.0,
         titleSpacing: 0,
-        title: const DashboardAppBar(isVerified: true),
+        title: const DashboardAppBar(),
       ),
       body: SafeArea(
-        child: BlocBuilder<HomeBloc, HomeState>(
+        child: BlocConsumer<HomeBloc, HomeState>(
+          // A first load with nothing to show gets the full-page message
+          // below. A failed *refresh* keeps the old figures on screen, so
+          // without this the only sign anything went wrong was that nothing
+          // changed.
+          listenWhen: (previous, current) =>
+              current.errorMessage != null &&
+              previous.errorMessage != current.errorMessage &&
+              current.home != null,
+          listener: (context, state) => AppToast.show(
+            context,
+            message: state.errorMessage!,
+            type: ToastType.error,
+          ),
           builder: (context, state) {
             final home = state.home;
 
@@ -94,6 +107,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Above the balance, because it is the one thing on this
+                    // screen that is about the app rather than the money.
+                    // Renders nothing, spacing included, when there is nothing
+                    // to say.
+                    const UpdateNudge(),
                     BalanceCard(
                       available: home.available,
                       pending: home.pending,
@@ -101,10 +119,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 10),
                     const ActionButtons(),
                     const SizedBox(height: 10),
-                    DiscoverBusinesses(businesses: state.discover),
-                    const SizedBox(height: 10),
-                    const InfoSection(dismissible: false),
-                    const SizedBox(height: 10),
+                    // Both of these render nothing when they have nothing, so
+                    // the spacing goes with them — otherwise a new customer
+                    // with no businesses in their categories and no promotion
+                    // running gets 20 points of empty air instead.
+                    if (state.discover.isNotEmpty) ...[
+                      DiscoverBusinesses(businesses: state.discover),
+                      const SizedBox(height: 10),
+                    ],
+                    if (state.banners.isNotEmpty) ...[
+                      InfoSection(
+                        banners: state.banners,
+                        dismissible: false,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     ActivityFeed(entries: home.activity),
                     const SizedBox(height: 20),
                   ],

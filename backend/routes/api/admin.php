@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\AdminController;
+use App\Http\Controllers\Api\V1\Admin\AppVersionController;
+use App\Http\Controllers\Api\V1\Admin\BannerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +40,18 @@ Route::middleware(['auth:admin', 'admin'])->prefix('admin')->group(function (): 
 
     // Verification tiers are a commercial lever, so they are admin-only.
     Route::post('businesses/{business}/verification', [AdminController::class, 'setVerification']);
+
+    // The update floor. Raising it stops every install below it, so it sits
+    // with the rest of the levers only an owner should be able to pull.
+    Route::get('app-version', [AppVersionController::class, 'index']);
+    Route::put('app-version/{platform}', [AppVersionController::class, 'update']);
+
+    // The home-screen carousel. The only surface that puts an image in
+    // front of every customer, so it is admin-only and nothing else.
+    Route::get('banners', [BannerController::class, 'index']);
+    Route::post('banners', [BannerController::class, 'store']);
+    Route::post('banners/{banner}', [BannerController::class, 'update']);
+    Route::delete('banners/{banner}', [BannerController::class, 'destroy']);
 
     // NDPA
     Route::get('data-requests', [AdminController::class, 'dataRequests']);

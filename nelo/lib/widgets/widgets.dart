@@ -24,5 +24,7 @@ export 'plate_reveal_clipper.dart';
 export 'selection_bottom_sheet.dart';
 export 'social_button.dart';
 export 'sort_filter_bar.dart';
+export 'update_available_card.dart';
+export 'update_nudge.dart';
 export 'verification_badge.dart';
 export 'app_bottom_sheet.dart';

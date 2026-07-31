@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nelo/data/api_client.dart';
+import 'package:nelo/data/repositories/app_repository.dart';
 import 'package:nelo/data/repositories/business_repository.dart';
 import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/data/repositories/notification_repository.dart';
@@ -13,6 +14,7 @@ import 'package:nelo/data/token_store.dart';
 import 'package:nelo/logic/blocs/app/app_bloc.dart';
 import 'package:nelo/logic/blocs/app/app_event.dart';
 import 'package:nelo/logic/blocs/app/app_state.dart';
+import 'package:nelo/logic/blocs/app_update/app_update_bloc.dart';
 import 'package:nelo/logic/blocs/auth/business/business_auth_bloc.dart';
 import 'package:nelo/logic/blocs/auth/user/user_auth_bloc.dart';
 import 'package:nelo/logic/blocs/business/business_bloc.dart';
@@ -36,6 +38,7 @@ import 'package:nelo/screens/onboarding/onboarding_screen.dart';
 import 'package:nelo/screens/onboarding/role_selection_screen.dart';
 import 'package:nelo/screens/shared/bootstrap_error_screen.dart';
 import 'package:nelo/screens/shared/splash_screen.dart';
+import 'package:nelo/screens/shared/update_required_screen.dart';
 import 'package:nelo/screens/user/dashboard/dashboard_screen.dart';
 import 'package:nelo/services/device_contacts.dart';
 import 'package:nelo/services/push_service.dart';
@@ -91,6 +94,14 @@ class _NeloAppState extends State<NeloApp> {
   late final AppBloc _appBloc = AppBloc(sessions: _sessions)
     ..add(const AppStarted());
 
+  /// Whether this build may still run.
+  ///
+  /// Started alongside the session rather than after it: a build too old to be
+  /// trusted has to be stoppable before anybody signs in, not once they have.
+  late final AppRepository _app = AppRepository(api: _api);
+  late final AppUpdateBloc _updateBloc = AppUpdateBloc(app: _app)
+    ..add(const UpdateCheckRequested());
+
   /// Push follows the session rather than the app.
   ///
   /// Registered once somebody is actually signed in — a token belongs to an
@@ -144,6 +155,7 @@ class _NeloAppState extends State<NeloApp> {
   void dispose() {
     _sessionWatch?.cancel();
     _notificationBloc.close();
+    _updateBloc.close();
     _appBloc.close();
     super.dispose();
   }
@@ -167,6 +179,7 @@ class _NeloAppState extends State<NeloApp> {
         providers: [
           // Root router.
           BlocProvider.value(value: _appBloc),
+          BlocProvider.value(value: _updateBloc),
 
           // Two independent auth journeys. Neither can see the other's state.
           BlocProvider(
@@ -220,10 +233,73 @@ class _NeloAppState extends State<NeloApp> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
+
+          // The update gate goes in `builder`, not `home`. `builder` wraps
+          // every route including pushed ones, so a sheet or a profile page
+          // that was open when a block arrived is covered too — whereas
+          // wrapping `home` would leave anything pushed sitting on top of the
+          // very screen nobody is supposed to get past.
+          builder: (context, child) => _UpdateGate(child: child),
           home: const _AppRouter(),
         ),
       ),
     );
+  }
+}
+
+/// Stops a build that is too old to run.
+///
+/// Wraps the whole app from `MaterialApp.builder`, so it covers pushed routes
+/// as well as the one the router chose. Nothing below it is built while a
+/// block is in force — not a sheet, not a dialog, not the screen somebody was
+/// halfway through.
+///
+/// It also re-checks on resume. The bloc's timer catches a phone left open;
+/// this catches the far commoner case of somebody coming back to the app
+/// after an admin has published a block.
+class _UpdateGate extends StatefulWidget {
+  const _UpdateGate({required this.child});
+
+  final Widget? child;
+
+  @override
+  State<_UpdateGate> createState() => _UpdateGateState();
+}
+
+class _UpdateGateState extends State<_UpdateGate> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<AppUpdateBloc>().add(const UpdateCheckRequested());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppUpdateBloc>().state;
+
+    // Held on the splash until the first check has finished, so a blocked
+    // build never gets a window — between the session resolving and the floor
+    // arriving — in which the app is briefly usable. The bloc gives that check
+    // a few seconds and then gives up, so a launch with no signal is not held
+    // here waiting for an answer that is not coming.
+    if (!state.hasChecked) return const SplashScreen();
+
+    if (!state.isBlocked) return widget.child ?? const SizedBox.shrink();
+
+    return UpdateRequiredScreen(update: state.update);
   }
 }
 
