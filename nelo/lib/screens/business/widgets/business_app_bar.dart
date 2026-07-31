@@ -1,3 +1,6 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/logic/blocs/app/app_bloc.dart';
+import 'package:nelo/models/session.dart';
 import 'package:nelo/screens/business/profile/business_profile_screen.dart';
 import 'package:nelo/screens/business/settings/business_settings_screen.dart';
 import 'package:nelo/screens/headers/headers.dart';
@@ -8,21 +11,25 @@ import 'package:nelo/screens/user/widgets/shared_app_bar_actions.dart';
 /// Same anatomy as the customer header (DashboardAppBar): a tappable avatar
 /// opening the profile, a two-line identity block, and the shared action
 /// cluster. Only the copy and the destinations differ.
+///
+/// Both the name and the badge come from the session. The badge in particular
+/// has to: verification is granted by an administrator, and a header that
+/// asserted it by default would be showing every merchant a mark they have
+/// not earned.
 class BusinessAppBar extends StatelessWidget {
-  final String businessName;
-  final bool isVerified;
-
-  const BusinessAppBar({
-    super.key,
-    this.businessName = 'Nelo Business',
-    this.isVerified = true,
-  });
+  const BusinessAppBar({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
+
+    final business =
+        context.select<AppBloc, SessionBusiness?>((b) => b.state.session?.business);
+
+    final businessName = business?.name ?? 'Your business';
+    final isVerified = business?.isVerified ?? false;
 
     // This header scrolls with the page rather than sitting in an AppBar, so
     // it has to reproduce what an AppBar would give it: kToolbarHeight, which
@@ -58,12 +65,11 @@ class BusinessAppBar extends StatelessWidget {
                               width: 2,
                             ),
                           ),
-                          child: const CircleAvatar(
-                            radius: 20,
-                            backgroundImage: AssetImage(
-                              'assets/images/profile_placeholder.png',
-                            ),
-                          ),
+                          // The initial, not a stock portrait: the API carries
+                          // no logo for a business, and a stranger's face on a
+                          // merchant's own dashboard reads as somebody else's
+                          // account.
+                          child: NeloAvatar(name: businessName, size: 40),
                         ),
                         VerificationBadge(
                           isVerified: isVerified,

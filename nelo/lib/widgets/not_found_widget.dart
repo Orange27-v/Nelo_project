@@ -1,5 +1,10 @@
 import 'package:nelo/screens/headers/headers.dart';
 
+/// An empty list, drawn as an empty list.
+///
+/// Every place this appears — no syncs yet, no notifications yet, no search
+/// results — is an ordinary early state rather than a wrong turn, so it shows
+/// the empty-crate illustration and not the 404 one.
 class NotFoundWidget extends StatelessWidget {
   final String title;
   final String message;
@@ -18,7 +23,7 @@ class NotFoundWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SvgPicture.asset(
-            'assets/images/auth/404.svg',
+            'assets/images/auth/emptystate.svg',
             width: 150,
           ),
           const SizedBox(height: 24),

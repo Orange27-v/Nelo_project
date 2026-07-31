@@ -1,0 +1,54 @@
+<svg width="250" height="152" viewBox="0 0 250 152" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    "Nothing yet" — an open, empty crate waiting to be filled.
+
+    Deliberately not the 404 illustration: an empty list is a normal, early
+    state, not a wrong turn, and the drawing should read as "this fills up
+    later" rather than "you broke something".
+
+    Every colour is either the brand green or the green at low alpha, so it
+    sits correctly on the light and the dark theme without a second asset.
+  -->
+
+  <!-- The ground it rests on. -->
+  <ellipse cx="125" cy="132" rx="74" ry="9" fill="#01AE66" fill-opacity="0.10"/>
+
+  <!-- Open lids, tilted back, so the crate reads as empty rather than sealed. -->
+  <path d="M80 68 L46 51 L60 42 L94 60 Z"
+        fill="#01AE66" fill-opacity="0.14"
+        stroke="#01AE66" stroke-opacity="0.55" stroke-width="3"
+        stroke-linejoin="round"/>
+  <path d="M170 68 L204 51 L190 42 L156 60 Z"
+        fill="#01AE66" fill-opacity="0.14"
+        stroke="#01AE66" stroke-opacity="0.55" stroke-width="3"
+        stroke-linejoin="round"/>
+
+  <!-- The body. -->
+  <path d="M74 78 L85 120 A41 11 0 0 0 165 120 L176 78 Z"
+        fill="#01AE66" fill-opacity="0.10"
+        stroke="#01AE66" stroke-opacity="0.9" stroke-width="3.5"
+        stroke-linejoin="round"/>
+
+  <!-- The rim, and the hollow inside it. -->
+  <ellipse cx="125" cy="78" rx="51" ry="13"
+           fill="#01AE66" fill-opacity="0.16"
+           stroke="#01AE66" stroke-opacity="0.9" stroke-width="3.5"/>
+  <ellipse cx="125" cy="80" rx="38" ry="8.5" fill="#01AE66" fill-opacity="0.18"/>
+
+  <!-- Nothing in it yet: a dashed outline where something will land. -->
+  <ellipse cx="125" cy="80" rx="24" ry="5.5"
+           fill="none" stroke="#01AE66" stroke-opacity="0.45"
+           stroke-width="2" stroke-dasharray="5 5"/>
+
+  <!-- What is on its way. -->
+  <circle cx="125" cy="20" r="6" fill="#01AE66" fill-opacity="0.55"/>
+  <circle cx="97" cy="31" r="4.5" fill="#01AE66" fill-opacity="0.35"/>
+  <circle cx="154" cy="29" r="3.5" fill="#01AE66" fill-opacity="0.28"/>
+
+  <path d="M186 22 V34 M180 28 H192"
+        stroke="#01AE66" stroke-opacity="0.35" stroke-width="2.5"
+        stroke-linecap="round"/>
+  <path d="M64 30 V40 M59 35 H69"
+        stroke="#01AE66" stroke-opacity="0.28" stroke-width="2.5"
+        stroke-linecap="round"/>
+</svg>
