@@ -117,6 +117,14 @@ final class FcmClient
                 'priority' => 'high',
                 'notification' => [
                     'channel_id' => 'nelo_default',
+
+                    // Named explicitly rather than left to the manifest
+                    // default. Android keeps only the alpha channel of a small
+                    // icon, so the launcher icon would arrive as a white
+                    // square; ic_notification is drawn for that rule.
+                    'icon' => 'ic_notification',
+                    'color' => '#01AE66',
+
                     // Tapping opens the app rather than doing nothing; the
                     // route in `data` decides where inside it lands.
                     'click_action' => 'FLUTTER_NOTIFICATION_CLICK',

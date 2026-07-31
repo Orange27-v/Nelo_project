@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The accent Android paints behind the status bar icon, and the same green
+      as kPrimaryColor in lib/config/theme.dart. Kept in step by hand: there
+      are only two of them, and a build-time generator for that would be more
+      machinery than the problem deserves.
+    -->
+    <color name="nelo_notification">#01AE66</color>
+</resources>

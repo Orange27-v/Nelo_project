@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The status bar icon.
+
+  Android 5 onwards throws away every colour in a small notification icon and
+  keeps only the alpha channel, so anything opaque edge to edge — a launcher
+  icon, for instance — comes out as a solid white square. This is drawn the way
+  that rule requires: one flat white shape on a transparent field, with the
+  detail carried by holes rather than by colour.
+
+  The tint applied over it comes from `nelo_notification` in colors.xml.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- The Nelo drop, hollowed out so it still reads at 24dp. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2.4
+                          C12,2.4 5.7,9.7 5.7,14.3
+                          C5.7,17.8 8.5,20.5 12,20.5
+                          C15.5,20.5 18.3,17.8 18.3,14.3
+                          C18.3,9.7 12,2.4 12,2.4 Z
+                          M12,6.8
+                          C12,6.8 8.6,11.3 8.6,14.3
+                          C8.6,16.2 10.1,17.7 12,17.7
+                          C13.9,17.7 15.4,16.2 15.4,14.3
+                          C15.4,11.3 12,6.8 12,6.8 Z" />
+</vector>

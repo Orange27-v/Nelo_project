@@ -7,25 +7,6 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:481205776394:android:08976e89d14bbc7c00aff3",
-        "android_client_info": {
-          "package_name": "com.example.nelo"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyArNkoxhirIOSLXEzLj1exKCTdgrLXaGyA"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:481205776394:android:f646e98a5ef8536900aff3",
         "android_client_info": {
           "package_name": "ng.nelo.app"

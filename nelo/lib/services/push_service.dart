@@ -147,7 +147,11 @@ class PushService {
   Future<void> _prepareLocal() async {
     await _local.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // A bare drawable name, not '@mipmap/...': the plugin passes this
+        // straight to Resources.getIdentifier(name, "drawable", package),
+        // which does not understand the '@type/' prefix and answers 0 — and a
+        // small icon of 0 draws as a blank square.
+        android: AndroidInitializationSettings('ic_notification'),
         iOS: DarwinInitializationSettings(),
       ),
       onDidReceiveNotificationResponse: (response) {
