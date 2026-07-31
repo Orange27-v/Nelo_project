@@ -1,2 +1,5 @@
 # Reference assets — excluded from version control
 reference/
+
+# macOS finder junk
+.DS_Store

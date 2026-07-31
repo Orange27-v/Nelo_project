@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Admin;
 use App\Models\User;
 
 return [
@@ -43,6 +44,25 @@ return [
             'provider' => 'users',
         ],
 
+        /*
+         * The marketplace guard, named explicitly.
+         *
+         * Sanctum registers a `sanctum` guard with a null provider by default,
+         * and its hasValidProvider() short-circuits to TRUE whenever the
+         * provider is null — so every `auth:sanctum` route accepted a token
+         * belonging to *any* tokenable model, an administrator's included. It
+         * happened to blow up rather than let anyone through, because the
+         * profile middleware calls a method only User has, but that is an
+         * accident of the call order and not a control.
+         *
+         * Naming the provider makes the comparison real: a token whose
+         * tokenable is not a User is rejected at the guard.
+         */
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
+
         // Administrators authenticate against their own provider, so a
         // marketplace token can never satisfy an admin route.
         'admin' => [
@@ -78,6 +98,22 @@ return [
         //     'driver' => 'database',
         //     'table' => 'users',
         // ],
+
+        /*
+         * The provider the `admin` guard above names.
+         *
+         * Without it, config('auth.providers.admins.model') is null and
+         * Sanctum's hasValidProvider() does `$tokenable instanceof null`,
+         * which is a fatal error — every real admin token answered 500. It
+         * failed closed rather than open, so nothing was ever let through
+         * that should not have been, but the back office could not be used
+         * with a token at all. Tests missed it because Sanctum::actingAs()
+         * sets the user directly and never touches this path.
+         */
+        'admins' => [
+            'driver' => 'eloquent',
+            'model' => Admin::class,
+        ],
     ],
 
     /*
