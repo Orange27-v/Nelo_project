@@ -154,6 +154,6 @@ class ContactSyncBloc extends Bloc<ContactSyncEvent, ContactSyncState> {
           },
         NetworkException() =>
           'No connection. Check your network and try again.',
-        _ => error.message,
+        _ => friendlyError(error),
       };
 }

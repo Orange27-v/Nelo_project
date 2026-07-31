@@ -164,6 +164,6 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
           'The bank could not be reached. Your money has not moved — try '
               'again shortly.',
         NetworkException() => 'No connection. Your money has not moved.',
-        _ => error.message,
+        _ => friendlyError(error),
       };
 }

@@ -170,7 +170,7 @@ class BusinessWalletBloc
           UpstreamException() =>
             'Checkout could not be reached. Nothing has been charged.',
           NetworkException() => 'No connection. Nothing has been charged.',
-          _ => error.message,
+          _ => friendlyError(error),
         },
       ));
     }

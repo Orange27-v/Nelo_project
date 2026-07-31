@@ -253,7 +253,7 @@ class BusinessSyncsBloc extends Bloc<BusinessSyncsEvent, BusinessSyncsState> {
               _ => message,
             },
           NetworkException() => 'No connection. Nothing has been charged.',
-          _ => error.message,
+          _ => friendlyError(error),
         },
       ));
     }

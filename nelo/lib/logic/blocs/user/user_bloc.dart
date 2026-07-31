@@ -116,7 +116,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
         message: switch (error) {
           NetworkException() =>
             'No connection — that setting has not been saved.',
-          _ => error.message,
+          _ => friendlyError(error),
         },
       ));
     }
@@ -213,7 +213,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
                     'arrived.',
               _ => message,
             },
-          _ => error.message,
+          _ => friendlyError(error),
         },
       ));
     }

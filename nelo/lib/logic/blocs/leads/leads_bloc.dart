@@ -205,7 +205,7 @@ class LeadsBloc extends Bloc<LeadsEvent, LeadsState> {
           ValidationException() =>
             'None of those could be asked. Check your audience and try again.',
           NetworkException() => 'No connection. Nothing has been sent.',
-          _ => error.message,
+          _ => friendlyError(error),
         },
       ));
     }
