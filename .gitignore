@@ -1,5 +1,10 @@
 # Reference assets — excluded from version control
 reference/
 
+# Demo logins. Same reasoning as reference/: a password in the repository is a
+# password everyone with repository access has, forever, including after it is
+# changed.
+login_credentials.md
+
 # macOS finder junk
 .DS_Store
