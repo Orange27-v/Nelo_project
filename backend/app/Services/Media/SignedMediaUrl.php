@@ -65,15 +65,25 @@ final class SignedMediaUrl
      * Capped as well as bounded, because a 24-hour story does not need a
      * 24-hour URL — a shorter one limits how long a leaked link is worth
      * anything, and the app simply asks again.
+     *
+     * The cap is the longer of the standard window and the video's own running
+     * time. A fixed 15 minutes made a 90-minute video unfinishable, and since a
+     * reward is earned by watching, an unfinishable video is one nobody can be
+     * paid for. Short stories are unaffected and keep the tight window.
      */
     private function ttlFor(Story $story): int
     {
+        $cap = max(
+            (int) config('nelo.stories.signed_url_ttl'),
+            $story->duration_seconds + (int) config('nelo.stories.signed_url_slack'),
+        );
+
         if ($story->expires_at === null) {
-            return (int) config('nelo.stories.signed_url_ttl');
+            return $cap;
         }
 
         $remaining = (int) floor(now()->diffInSeconds($story->expires_at, false));
 
-        return min($remaining, (int) config('nelo.stories.signed_url_ttl'));
+        return min($remaining, $cap);
     }
 }

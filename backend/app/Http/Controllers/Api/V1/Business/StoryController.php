@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Business;
 
+use App\Domain\Ledger\Wallet;
 use App\Domain\Stories\CreateUploadIntent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Stories\CreateStoryRequest;
 use App\Http\Requests\Stories\UploadStoryImageRequest;
+use App\Models\Business;
 use App\Models\Story;
+use App\Models\ViewRate;
 use App\Services\Media\BunnyStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,6 +52,8 @@ final class StoryController extends Controller
      */
     public function uploadIntent(CreateStoryRequest $request, CreateUploadIntent $intent): JsonResponse
     {
+        $this->guardSolvency($request->user()->business);
+
         ['story' => $story, 'upload' => $upload] = $intent(
             business: $request->user()->business,
             planTier: $request->string('plan_tier')->toString() ?: 'free',
@@ -77,6 +82,8 @@ final class StoryController extends Controller
         $business = $request->user()->business;
         $planTier = $request->string('plan_tier')->toString() ?: 'free';
 
+        $this->guardSolvency($business);
+
         $path = $storage->put($request->file('image'), "stories/{$business->id}");
 
         $story = Story::create([
@@ -95,6 +102,29 @@ final class StoryController extends Controller
         ]);
 
         return response()->json(['story_id' => $story->id, 'status' => $story->status], 201);
+    }
+
+    /**
+     * A merchant with nothing to spend does not get to post.
+     *
+     * Publishing is not free any more: a story is the surface a campaign pays
+     * against, and the point of the rewarded product is that attention is
+     * bought. Checking here rather than at the feed keeps an empty wallet the
+     * merchant's problem — they are told at the moment they try, with a balance
+     * to top up, instead of posting into a void.
+     *
+     * The bar is one qualified view. Deliberately low: this is a solvency
+     * check, not a minimum spend, and a merchant who tops up ₦500 should be
+     * able to start.
+     */
+    private function guardSolvency(Business $business): void
+    {
+        $available = app(Wallet::class)->forBusiness($business)->fresh()->balance();
+        $needed = ViewRate::current()->charge();
+
+        if ($available->kobo < $needed->kobo) {
+            abort(402, 'Add funds to your wallet before posting a story.');
+        }
     }
 
     public function destroy(Request $request, Story $story): JsonResponse

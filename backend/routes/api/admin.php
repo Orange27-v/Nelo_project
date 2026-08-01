@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Admin\AdminController;
 use App\Http\Controllers\Api\V1\Admin\AppVersionController;
 use App\Http\Controllers\Api\V1\Admin\BannerController;
+use App\Http\Controllers\Api\V1\Admin\ViewRateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,6 +46,11 @@ Route::middleware(['auth:admin', 'admin'])->prefix('admin')->group(function (): 
     // with the rest of the levers only an owner should be able to pull.
     Route::get('app-version', [AppVersionController::class, 'index']);
     Route::put('app-version/{platform}', [AppVersionController::class, 'update']);
+
+    // What a story view pays. A lever over money that leaves the platform on
+    // every view, so it sits with the update floor rather than with content.
+    Route::get('view-rates', [ViewRateController::class, 'show']);
+    Route::put('view-rates', [ViewRateController::class, 'update']);
 
     // The home-screen carousel. The only surface that puts an image in
     // front of every customer, so it is admin-only and nothing else.

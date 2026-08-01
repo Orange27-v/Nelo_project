@@ -66,3 +66,25 @@ class Story extends Equatable {
   @override
   List<Object?> get props => [id, kind, mediaUrl, expiresAt];
 }
+
+/// What the server credited a viewer with, after a watch heartbeat.
+///
+/// Not an echo of what was sent. The server clamps the reported figure against
+/// the story's own length and against how long it has actually been open, so
+/// this is the number the app should believe.
+class StoryWatch extends Equatable {
+  const StoryWatch({required this.watchedSeconds, required this.qualified});
+
+  final int watchedSeconds;
+
+  /// Watched enough to earn, if the campaign behind it still has budget.
+  final bool qualified;
+
+  factory StoryWatch.fromJson(Map<String, dynamic> json) => StoryWatch(
+    watchedSeconds: json['watched_seconds'] as int? ?? 0,
+    qualified: json['qualified'] as bool? ?? false,
+  );
+
+  @override
+  List<Object?> get props => [watchedSeconds, qualified];
+}

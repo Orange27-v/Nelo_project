@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Shared\BusinessProfileController;
 use App\Http\Controllers\Api\V1\Shared\InterestController;
 use App\Http\Controllers\Api\V1\Shared\MeController;
 use App\Http\Controllers\Api\V1\Shared\NotificationController;
+use App\Http\Controllers\Api\V1\Shared\ViewRateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,6 +40,14 @@ Route::get('interests', [InterestController::class, 'index'])
  */
 Route::get('app-version', AppVersionController::class)
     ->middleware('throttle:60,1');
+
+/*
+ * What a story view pays. Authenticated, because it only renders on signed-in
+ * screens, and unlike the sync reward the app cannot ship these as constants —
+ * an administrator moves them between releases.
+ */
+Route::get('view-rates', ViewRateController::class)
+    ->middleware(['auth:sanctum', 'throttle:60,1']);
 
 /*
  * The bank list, with the codes a payout recipient needs. Authenticated —

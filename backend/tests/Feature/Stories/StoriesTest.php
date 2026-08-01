@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Domain\Ledger\Leg;
+use App\Domain\Ledger\PostTransaction;
+use App\Domain\Ledger\Wallet;
 use App\Domain\Stories\ExpireStories;
+use App\Domain\Stories\PurgeExpiredMedia;
 use App\Models\Business;
 use App\Models\Interest;
 use App\Models\Story;
 use App\Models\StoryReaction;
 use App\Models\StoryView;
 use App\Models\User;
+use App\Models\ViewRate;
 use App\Models\WebhookEvent;
 use App\Services\Media\MediaException;
 use App\Services\Media\SignedMediaUrl;
@@ -36,6 +41,21 @@ beforeEach(function () {
 
     $this->asMerchant = fn () => Sanctum::actingAs($this->merchantUser, ['profile:business']);
     $this->asCustomer = fn () => Sanctum::actingAs($this->customer, ['profile:customer']);
+
+    // Posting now costs money, so an unfunded merchant is turned away at the
+    // door. Fund them here, or every upload test fails for the wrong reason.
+    $this->fund = function (Business $business, int $naira = 10_000) {
+        app(PostTransaction::class)(
+            type: 'topup',
+            legs: [
+                Leg::debit(app(Wallet::class)->settlement(), naira($naira)),
+                Leg::credit(app(Wallet::class)->forBusiness($business), naira($naira)),
+            ],
+            idempotencyKey: "seed-topup-{$business->id}",
+        );
+    };
+
+    ($this->fund)($this->business);
 });
 
 describe('uploading a video', function () {
@@ -77,7 +97,62 @@ describe('uploading a video', function () {
 
 describe('the encode webhook', function () {
     beforeEach(function () {
+        // Publishing now asks Bunny how long the encode ran, because that
+        // length is what a qualifying watch is measured against. Faked here so
+        // the suite makes no outbound calls.
+        //
+        // Read through a property rather than restubbed per test: Http matches
+        // the first stub registered, so a second fake() in a test body would be
+        // ignored rather than override this one.
+        $this->encodedLength = 42;
+
+        Http::preventStrayRequests();
+        Http::fake([
+            '*video.bunnycdn.com/library/*' => fn () => Http::response([
+                'length' => $this->encodedLength,
+            ]),
+        ]);
+
         $this->story = Story::factory()->create(['bunny_video_id' => 'vid-abc-123']);
+    });
+
+    it('records the running time the encoder reports, not the one the device claimed', function () {
+        $this->postJson('/webhooks/bunny?secret=hook-secret', [
+            'VideoGuid' => 'vid-abc-123',
+            'Status' => 3,
+        ])->assertOk();
+
+        // The column default is 5 seconds. Left at that, a 90-minute video
+        // would pay out on a glance.
+        expect($this->story->fresh()->duration_seconds)->toBe(42);
+    });
+
+    it('keeps a story open at least as long as its own video runs', function () {
+        $this->encodedLength = 5_400;
+
+        $this->postJson('/webhooks/bunny?secret=hook-secret', [
+            'VideoGuid' => 'vid-abc-123',
+            'Status' => 3,
+        ])->assertOk();
+
+        // The free tier runs an hour; this video runs ninety minutes. A window
+        // shorter than the video is one nobody can watch to the end, and a
+        // viewer who cannot finish cannot qualify.
+        expect($this->story->fresh()->expires_at->timestamp)
+            ->toBe(now()->addSeconds(5_400)->timestamp);
+    });
+
+    it('rejects a video longer than the limit', function () {
+        $this->encodedLength = (int) config('nelo.stories.max_duration_seconds') + 1;
+
+        $this->postJson('/webhooks/bunny?secret=hook-secret', [
+            'VideoGuid' => 'vid-abc-123',
+            'Status' => 3,
+        ])->assertOk();
+
+        // The upload goes straight to Bunny over TUS, so this is the only
+        // place the length can be enforced at all.
+        expect($this->story->fresh()->status)->toBe(Story::REJECTED);
     });
 
     it('refuses a call without the shared secret', function () {
@@ -302,10 +377,134 @@ describe('expiry', function () {
     });
 });
 
+describe('purging media', function () {
+    it('deletes the media of a story that ended long ago, and keeps the row', function () {
+        Http::preventStrayRequests();
+        Http::fake(['*video.bunnycdn.com/library/*' => Http::response([])]);
+
+        $story = Story::factory()->expired()->create([
+            'business_id' => $this->business->id,
+            'expires_at' => now()->subDays(config('nelo.stories.purge_after_days') + 1),
+        ]);
+
+        expect(app(PurgeExpiredMedia::class)())->toBe(1);
+
+        // The file goes; the record of what was posted has to survive it.
+        expect($story->fresh())->not->toBeNull()
+            ->and($story->fresh()->purged_at)->not->toBeNull();
+    });
+
+    it('leaves a story that is still inside the window alone', function () {
+        Http::preventStrayRequests();
+
+        Story::factory()->expired()->create(['business_id' => $this->business->id]);
+
+        expect(app(PurgeExpiredMedia::class)())->toBe(0);
+    });
+});
+
 it('keeps a merchant out of another merchant\'s stories', function () {
     $story = Story::factory()->create();
 
     ($this->asMerchant)();
 
     $this->deleteJson("/api/v1/business/stories/{$story->id}")->assertForbidden();
+});
+
+describe('watch progress', function () {
+    beforeEach(function () {
+        $this->story = Story::factory()->live('pro')->create([
+            'business_id' => $this->business->id,
+            'moderation_status' => Story::MODERATION_APPROVED,
+            'duration_seconds' => 5_400, // 90 minutes
+        ]);
+
+        ViewRate::create([
+            'is_active' => true,
+            'qualify_percent' => 50,
+            'qualify_floor_seconds' => 3,
+            'qualify_ceiling_seconds' => 300,
+        ]);
+
+        ($this->asCustomer)();
+    });
+
+    // The real sequence: opening the story starts the clock, heartbeats follow
+    // as it plays. Skipping the open leaves nothing for the elapsed-time check
+    // to measure against, and the very first heartbeat is clamped to the slack.
+    $open = fn ($story) => test()->getJson("/api/v1/customer/stories/{$story->id}");
+
+    $watch = fn ($story, int $seconds) => test()->postJson(
+        "/api/v1/customer/stories/{$story->id}/watch",
+        ['watched_seconds' => $seconds],
+    );
+
+    it('qualifies a ninety-minute video at five minutes, not forty-five', function () use ($open, $watch) {
+        $open($this->story)->assertOk();
+        $this->travel(6)->minutes();
+
+        $watch($this->story, 300)->assertStatus(202)->assertJsonPath('qualified', true);
+    });
+
+    it('does not qualify below the threshold', function () use ($open, $watch) {
+        $open($this->story)->assertOk();
+        $this->travel(6)->minutes();
+
+        $watch($this->story, 299)->assertStatus(202)->assertJsonPath('qualified', false);
+    });
+
+    it('refuses more watch time than has actually elapsed', function () use ($open, $watch) {
+        // The lazy forgery: open a story and immediately claim five minutes.
+        $open($this->story)->assertOk();
+
+        $watch($this->story, 300)
+            ->assertStatus(202)
+            ->assertJsonPath('qualified', false);
+
+        expect(StoryView::first()->watched_seconds)->toBeLessThan(300);
+    });
+
+    it('refuses more watch time than the story contains', function () use ($open, $watch) {
+        $short = Story::factory()->live('pro')->create([
+            'business_id' => $this->business->id,
+            'moderation_status' => Story::MODERATION_APPROVED,
+            'duration_seconds' => 10,
+        ]);
+
+        $open($short)->assertOk();
+        $this->travel(1)->hour();
+
+        $watch($short, 5_000)->assertStatus(202);
+
+        expect(StoryView::where('story_id', $short->id)->first()->watched_seconds)->toBe(10);
+    });
+
+    it('never takes watch time away when playback restarts', function () use ($open, $watch) {
+        $open($this->story)->assertOk();
+        $this->travel(6)->minutes();
+        $watch($this->story, 300)->assertStatus(202);
+
+        // A restart reports a small number again. That is not a reason to
+        // un-earn what was already watched.
+        $watch($this->story, 2)->assertStatus(202)->assertJsonPath('watched_seconds', 300);
+    });
+
+    it('qualifies once, however many heartbeats arrive', function () use ($open, $watch) {
+        $open($this->story)->assertOk();
+        $this->travel(6)->minutes();
+
+        $watch($this->story, 300)->assertStatus(202);
+        $qualifiedAt = StoryView::first()->qualified_at;
+
+        $this->travel(1)->minute();
+        $watch($this->story, 360)->assertStatus(202);
+
+        expect(StoryView::first()->qualified_at->timestamp)->toBe($qualifiedAt->timestamp);
+    });
+
+    it('will not accept a heartbeat for a story that has ended', function () use ($watch) {
+        $ended = Story::factory()->expired()->create(['business_id' => $this->business->id]);
+
+        $watch($ended, 10)->assertStatus(410);
+    });
 });

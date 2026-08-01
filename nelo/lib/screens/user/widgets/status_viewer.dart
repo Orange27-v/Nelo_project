@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/data/repositories/discovery_repository.dart';
 import 'package:nelo/models/story.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/widgets/status_reactions.dart';
+import 'package:nelo/screens/user/widgets/story_video.dart';
+import 'package:nelo/screens/user/widgets/story_watch_reporter.dart';
 import 'package:nelo/widgets/contact_sync_modal.dart';
 
 /// A production-ready WhatsApp status-style story viewer for business updates.
@@ -45,11 +49,18 @@ class _StatusViewerState extends State<StatusViewer>
   /// Map key: "businessIndex_statusIndex", value: list of StatusReaction
   final Map<String, List<StatusReaction>> _reactionsMap = {};
 
+  /// Reports watch time. Nothing pays out without it — the server has no other
+  /// way to know a story was actually watched.
+  late final StoryWatchReporter _watch;
+
   @override
   void initState() {
     super.initState();
     _currentBusinessIndex = widget.initialBusinessIndex;
     _pageController = PageController(initialPage: widget.initialBusinessIndex);
+    _watch = StoryWatchReporter(
+      discovery: context.read<DiscoveryRepository>(),
+    );
     _precacheImages();
     _loadStatus(statusIndex: 0);
   }
@@ -73,6 +84,11 @@ class _StatusViewerState extends State<StatusViewer>
 
   @override
   void dispose() {
+    // Send whatever is unreported before the widget goes. A viewer who closes
+    // the story two seconds after qualifying should still be paid for it.
+    unawaited(_watch.flush());
+    _watch.stop();
+
     _animController?.stop();
     _animController?.dispose();
     _pageController.dispose();
@@ -113,6 +129,11 @@ class _StatusViewerState extends State<StatusViewer>
 
     final item = statuses[statusIndex];
     final durationSec = item.durationSeconds;
+
+    // Anything owed for the slide being left behind goes now, before the
+    // reporter is pointed at the next one.
+    unawaited(_watch.flush());
+    _watch.open(item.id);
 
     _animController = AnimationController(
       vsync: this,
@@ -324,8 +345,21 @@ class _StatusViewerState extends State<StatusViewer>
                   },
                   child: SizedBox.expand(
                     key: ValueKey<String>('${bIndex}_$safeIndex'),
-                    child: statusImageUrl.isNotEmpty
-                        ? CachedNetworkImage(
+                    child: statusImageUrl.isEmpty
+                        ? Container(color: Colors.black)
+                        // A video story used to be handed to the image loader,
+                        // which meant every one of them showed "failed to
+                        // load". The progress bar keeps its own timer: the
+                        // server now stores the real running time, so the two
+                        // agree without the bar having to follow playback.
+                        : currentItem.isVideo
+                        ? StoryVideo(
+                            url: statusImageUrl,
+                            paused: _isPaused,
+                            onPosition: _watch.progress,
+                            onCompleted: _nextStatus,
+                          )
+                        : CachedNetworkImage(
                             imageUrl: statusImageUrl,
                             fit: BoxFit.cover,
                             placeholder: (context, url) => Container(
@@ -353,16 +387,6 @@ class _StatusViewerState extends State<StatusViewer>
                                     style: TextStyle(color: Colors.white70),
                                   ),
                                 ],
-                              ),
-                            ),
-                          )
-                        : Container(
-                            color: Colors.black,
-                            child: const Center(
-                              child: Icon(
-                                Icons.image_not_supported,
-                                color: Colors.white54,
-                                size: 48,
                               ),
                             ),
                           ),
