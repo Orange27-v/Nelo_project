@@ -120,7 +120,7 @@ return [
     |
     */
 
-    'legal_version' => env('NELO_LEGAL_VERSION', '1.1'),
+    'legal_version' => env('NELO_LEGAL_VERSION', '1.2'),
 
     'legal_documents' => [
         'terms.user' => 'user',
