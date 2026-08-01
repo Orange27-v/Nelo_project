@@ -9,6 +9,7 @@ use App\Domain\Ledger\Leg;
 use App\Domain\Ledger\PostTransaction;
 use App\Domain\Ledger\ReconcileLedger;
 use App\Domain\Ledger\Wallet;
+use App\Domain\Identity\RecordConsent;
 use App\Domain\Rewards\BreakConnection;
 use App\Domain\Rewards\ClearReward;
 use App\Domain\Rewards\ConnectionBreak;
@@ -270,9 +271,30 @@ class DemoSeeder extends Seeder
                 ->values();
 
             $user->interests()->syncWithoutDetaching($chosen);
+            $this->consent($user, 'user');
 
             return $user;
         });
+    }
+
+    /**
+     * Accept the current handbook on a seeded account's behalf.
+     *
+     * Without it every seeded login lands on the terms screen instead of the
+     * dashboard, because `SessionResource::nextStep` looks for a consent at the
+     * *current* legal version and a bump makes every older one stale. That is
+     * correct behaviour and exactly wrong for a demo you want to log into.
+     *
+     * Recorded through RecordConsent so the version comes from config, the same
+     * way a real acceptance does.
+     */
+    private function consent(User $user, string $audience): void
+    {
+        $record = app(RecordConsent::class);
+
+        foreach (["terms.{$audience}", "privacy.{$audience}"] as $document) {
+            $record($user, $document);
+        }
     }
 
     /** @return Collection<int, Business> */
@@ -293,6 +315,28 @@ class DemoSeeder extends Seeder
                 'state' => $state,
                 'lga' => $lga,
             ]);
+
+            /*
+             * The owner's own interests, which are separate from the ones the
+             * business targets. The funnel checks the person's list, so an
+             * owner without one is sent to the interests screen on every login
+             * however complete the business record is.
+             */
+            $owner->interests()->syncWithoutDetaching(
+                collect($trade['interests'])
+                    ->map(fn (string $slug) => $interests[$slug] ?? null)
+                    ->filter()
+                    ->values()
+            );
+
+            /*
+             * Both audiences. The funnel checks `terms.user` whichever profile
+             * is active — an owner holds a customer account with a business
+             * attached, not a separate identity — so recording only the
+             * merchant terms leaves them stuck on the terms screen.
+             */
+            $this->consent($owner, 'user');
+            $this->consent($owner, 'business');
 
             $business = Business::factory()->create([
                 'user_id' => $owner->id,
