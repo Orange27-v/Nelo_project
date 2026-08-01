@@ -1,353 +1,304 @@
-@import url('https://fonts.googleapis.com/css2?family=Urbanist:ital,wght@0,300..900;1,300..900&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap');
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Design tokens
+   Brand green is the app's kPrimaryColor (#01AE66, nelo/lib/config/theme.dart).
+   It sits at 2.93:1 against white, so it can never carry text in either
+   direction — hence three steps with distinct jobs rather than one green.
+--------------------------------------------------------------------------- */
 @theme {
-  --font-sans: 'Urbanist', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --color-logo-green: #2E9A56;
-  --color-logo-vibrant: #5CB770;
-  --color-logo-forest: #1E6F38;
-  --color-lime-hero: #86F554;
-  --color-lime-light: #9CF874;
-  --color-emerald-deep: #2E9A56;
-  --color-dark-obsidian: #0B131F;
-  --color-dark-card: #151F30;
-  --color-dark-pill: #0A0F1D;
-  --radius-pill: 9999px;
-  --radius-card: 15px;
-  --radius-section: 15px;
+  /* Brand */
+  --color-brand:        #01AE66; /* fills, icons, graphic accents, focus ring */
+  --color-brand-strong: #017A48; /* green surfaces under white text — 5.4:1  */
+  --color-brand-ink:    #016B3F; /* green text on light surfaces    — 6.6:1  */
+  --color-brand-tint:   #E9F7F0; /* washes and badge backgrounds             */
+
+  /* Neutrals.
+     ink-3 is the lightest text allowed. It is set to clear 4.5:1 against
+     surface-2 (#F5F6F7), the worst backdrop it appears on — 5.4:1 there and
+     5.9:1 on white. Anything lighter fails AA at caption sizes. */
+  --color-ink:       #0A0F14;
+  --color-ink-2:     #4A5560;
+  --color-ink-3:     #5C6670;
+  --color-surface:   #FFFFFF;
+  --color-surface-2: #F5F6F7;
+  --color-surface-3: #0A0F14; /* contained dark panels only, never full-bleed */
+  --color-line:      #E6E8EA;
+  --color-line-dark: rgba(255, 255, 255, 0.10);
+
+  /* Type — Urbanist is loaded by next/font in app/layout.tsx */
+  --font-sans: var(--font-urbanist), system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+
+  --text-display: clamp(2.5rem, 6vw, 4.5rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 600;
+
+  --text-h2: clamp(2rem, 4vw, 3rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 600;
+
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 1.3;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h3--font-weight: 600;
+
+  --text-body: 1.0625rem; /* 17px */
+  --text-body--line-height: 1.6;
+
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.5;
+
+  --text-eyebrow: 0.75rem; /* 12px floor — nothing smaller anywhere */
+  --text-eyebrow--line-height: 1.4;
+  --text-eyebrow--letter-spacing: 0.08em;
+  --text-eyebrow--font-weight: 600;
+
+  /* Radius — three steps, replacing eight ad-hoc values */
+  --radius-control: 12px;
+  --radius-card:    20px;
+  --radius-panel:   28px;
+
+  /* Elevation — two levels, both soft */
+  --shadow-1: 0 1px 2px rgb(10 15 20 / 0.04), 0 4px 12px rgb(10 15 20 / 0.04);
+  --shadow-2: 0 2px 4px rgb(10 15 20 / 0.05), 0 12px 32px rgb(10 15 20 / 0.08);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Layout */
+  --container-content: 1120px;
+  --container-measure: 720px;
 }
 
+/* Section rhythm — not a Tailwind namespace, so it lives on :root */
 :root {
-  --font-sans: 'Urbanist', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --color-logo-green: #2E9A56;
-  --color-logo-vibrant: #5CB770;
-  --color-logo-forest: #1E6F38;
-  --color-lime-hero: #86F554;
-  --color-lime-light: #9CF874;
-  --color-lime-glow: rgba(134, 245, 84, 0.35);
-  --color-emerald-deep: #2E9A56;
-  --color-dark-obsidian: #0B131F;
-  --color-dark-card: #151F30;
-  --color-dark-pill: #0A0F1D;
-  --radius-pill: 9999px;
-  --radius-card: 15px;
-  --radius-section: 15px;
-  --shadow-floating: 0 2px 8px rgba(11, 19, 31, 0.04);
+  --space-section: 6rem; /* 96px */
 }
 
+@media (min-width: 1024px) {
+  :root {
+    --space-section: 10rem; /* 160px */
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
 html {
   scroll-behavior: smooth;
-  font-family: 'Urbanist', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #0B131F;
-  background-color: #FFFFFF;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  overflow-x: hidden;
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
+  font-size: var(--text-body);
+  line-height: 1.6;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #F1F5F9;
-}
-::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+/* A single visible focus treatment for every interactive element. The previous
+   stylesheet had none at all. */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
   border-radius: 4px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
-}
 
-/* Animations */
-@keyframes floatSlow {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-10px) rotate(1deg); }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { opacity: 0.8; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.03); }
-}
-
-/* Hero slide — enter: image slides in from right with zoom out to scale(1) */
-@keyframes slideInZoomOut {
-  0% {
-    transform: translateX(80px) scale(1.18);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0%) scale(1);
-    opacity: 1;
-  }
-}
-
-/* Hero slide — exit: image slides out to left with zoom down */
-@keyframes slideOutZoom {
-  0% {
-    transform: translateX(0%) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(-80px) scale(0.9);
-    opacity: 0;
-  }
-}
-
-/* Hero slide — text enter: fade in & slide up */
-@keyframes textSlideUpEnter {
-  0% {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-/* Hero slide — text exit: fade out & slide down */
-@keyframes textSlideDownExit {
-  0% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-16px);
-    opacity: 0;
-  }
-}
-
-/* Continuous subtle zoom effect on active slide image */
-@keyframes continuousZoom {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.06); }
-}
-
-.animate-float {
-  animation: floatSlow 6s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 4s ease-in-out infinite;
-}
-
-.hero-slide-enter {
-  animation: slideInZoomOut 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  z-index: 20;
-}
-
-.hero-slide-exit {
-  animation: slideOutZoom 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  z-index: 10;
-}
-
-.hero-text-enter {
-  animation: textSlideUpEnter 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.hero-text-exit {
-  animation: textSlideDownExit 0.45s cubic-bezier(0.4, 0, 0.6, 1) forwards;
-}
-
-.animate-continuous-zoom {
-  animation: continuousZoom 5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-}
-
-/* Hide scrollbar utility */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-/* Custom Component Classes */
-.lime-hero-bg {
-  background: radial-gradient(120% 120% at 50% -10%, #9CF874 0%, #7EF14F 50%, #2E9A56 100%);
-  position: relative;
-}
-
-.lime-hero-bg::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
-              radial-gradient(circle at 20% 80%, rgba(46, 154, 86, 0.25) 0%, transparent 40%);
-  pointer-events: none;
-}
-
-.pill-btn-dark {
-  background-color: #0A0F1D;
-  color: #FFFFFF;
-  border-radius: 9999px;
-  padding: 10px 20px;
-  font-weight: 700;
-  font-size: 0.85rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 2px 6px rgba(10, 15, 29, 0.08);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-@media (min-width: 640px) {
-  .pill-btn-dark {
-    padding: 14px 28px;
-    font-size: 0.95rem;
-    gap: 10px;
-  }
-}
-
-.pill-btn-dark:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 4px 10px rgba(10, 15, 29, 0.12);
-  background-color: #12192C;
-}
-
-.pill-btn-lime {
-  background-color: #86F554;
-  color: #0B131F;
-  border-radius: 9999px;
-  padding: 10px 20px;
-  font-weight: 700;
-  font-size: 0.85rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 2px 6px rgba(134, 245, 84, 0.15);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-@media (min-width: 640px) {
-  .pill-btn-lime {
-    padding: 14px 28px;
-    font-size: 0.95rem;
-    gap: 10px;
-  }
-}
-
-.pill-btn-lime:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 4px 12px rgba(134, 245, 84, 0.25);
-  background-color: #93F765;
-}
-
-.pill-btn-outline {
-  background-color: rgba(255, 255, 255, 0.85);
-  color: #0B131F;
-  border-radius: 9999px;
-  padding: 8px 16px;
-  font-weight: 600;
-  font-size: 0.8rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-@media (min-width: 640px) {
-  .pill-btn-outline {
-    padding: 12px 24px;
-    font-size: 0.9rem;
-    gap: 8px;
-  }
-}
-
-.pill-btn-outline:hover {
-  background-color: #FFFFFF;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-}
-
-.card-white-floating {
-  background: #FFFFFF;
-  border-radius: 15px;
-  box-shadow: 0 2px 8px rgba(11, 19, 31, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.card-white-floating:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 12px rgba(11, 19, 31, 0.06);
-}
-
-.glass-pill {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 9999px;
-}
-
-.dark-section-bg {
-  background-color: #0A0F1C;
-  color: #FFFFFF;
-  position: relative;
-  overflow: hidden;
-}
-
-.dark-section-bg::before {
-  content: '';
-  position: absolute;
-  top: -200px;
-  right: -200px;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, rgba(134, 245, 84, 0.12) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-/* Custom Range Slider */
-input[type=range] {
-  -webkit-appearance: none;
-  width: 100%;
-  background: transparent;
-}
-
-input[type=range]:focus {
+:focus:not(:focus-visible) {
   outline: none;
 }
 
-input[type=range]::-webkit-slider-runnable-track {
-  width: 100%;
-  height: 12px;
-  cursor: pointer;
-  background: rgba(11, 19, 31, 0.12);
+/* Anchored sections must clear the fixed navbar */
+[id] {
+  scroll-margin-top: 6rem;
+}
+
+::selection {
+  background-color: var(--color-brand-tint);
+  color: var(--color-brand-ink);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-surface-2);
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD1D6;
   border-radius: 999px;
+  border: 3px solid var(--color-surface-2);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #AEB6BD;
 }
 
-input[type=range]::-webkit-slider-thumb {
-  height: 28px;
-  width: 28px;
-  border-radius: 50%;
-  background: #0B131F;
-  border: 3px solid #FFFFFF;
-  cursor: pointer;
+/* ---------------------------------------------------------------------------
+   Motion — one reveal, used by useReveal()
+--------------------------------------------------------------------------- */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Elements are hidden only once RevealOnScroll has set `data-reveal` on <html>.
+   If the script never runs, nothing is ever hidden — the animation is an
+   enhancement, not something the content depends on. */
+[data-reveal] .reveal {
+  opacity: 0;
+}
+
+[data-reveal] .reveal[data-revealed='true'] {
+  animation: reveal 0.7s var(--ease-out-expo) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* ---------------------------------------------------------------------------
+   Legal pages — /privacy and /terms
+   Typography for handbook text, so the markup stays free of per-element classes.
+--------------------------------------------------------------------------- */
+.legal {
+  color: var(--color-ink-2);
+  font-size: var(--text-body);
+  line-height: 1.7;
+}
+
+.legal > section + section {
+  margin-top: 3.5rem;
+}
+
+.legal h2 {
+  color: var(--color-ink);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.legal h3 {
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.legal p + p {
+  margin-top: 1rem;
+}
+
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.legal li + li {
+  margin-top: 0.375rem;
+}
+
+.legal strong,
+.legal b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* Pull-out note inside legal copy */
+.legal-note {
+  background-color: var(--color-surface-2);
+  border-radius: var(--radius-control);
+  padding: 1.25rem;
+  margin-top: 1rem;
+}
+
+.legal-note-brand {
+  background-color: var(--color-brand-tint);
+  color: var(--color-brand-ink);
+  border-radius: var(--radius-control);
+  padding: 1.25rem;
+  margin-top: 1rem;
+  font-size: var(--text-caption);
+}
+
+/* ---------------------------------------------------------------------------
+   Range slider — used by the connection calculator
+--------------------------------------------------------------------------- */
+input[type='range'] {
   -webkit-appearance: none;
-  margin-top: -8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  transition: transform 0.15s ease;
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
 }
 
-input[type=range]::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 26px;
+  width: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--color-brand-strong);
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-1);
+  transition: transform 0.15s var(--ease-out-expo);
+}
+
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+input[type='range']::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--color-brand-strong);
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion — global opt-out, previously absent entirely
+--------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* `.reveal` needs no override here — RevealOnScroll never sets the
+     `data-reveal` attribute under reduced motion, so nothing is hidden. */
 }

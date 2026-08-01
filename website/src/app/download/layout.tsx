@@ -1,27 +1,22 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Download NELO — Get the App on Android & iOS',
+  title: 'Get the app',
   description:
-    'Download the NELO Marketplace app on Google Play (Android) or the Apple App Store (iOS). Earn ₦25 per retained connection, view status video ads, and sync with verified local merchants.',
-  keywords: [
-    'NELO download',
-    'NELO app',
-    'download NELO Nigeria',
-    'permission marketing app',
-    'earn money Nigeria',
-    'customer rewards app',
-  ],
+    'Release status for the Nelo Marketplace app on Android and iOS, and what the app does when it lands.',
+  alternates: {
+    canonical: '/download',
+  },
   openGraph: {
-    title: 'Download NELO — Get the App on Android & iOS',
-    description: 'Download the NELO Marketplace app and start earning ₦25 per retained connection.',
-    url: 'https://nelomarketplace.com/download',
-    siteName: 'NELO Marketplace',
+    title: 'Get the Nelo app',
+    description: 'Release status for Nelo Marketplace on Android and iOS.',
+    url: '/download',
+    siteName: 'Nelo Marketplace',
     type: 'website',
   },
 };
 
-export default function DownloadPageLayout({
+export default function DownloadLayout({
   children,
 }: {
   children: React.ReactNode;

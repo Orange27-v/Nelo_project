@@ -1,77 +1,37 @@
-'use client';
-
-import React, { useState } from 'react';
+import React from 'react';
 import Navbar from '@/components/Navbar';
 import HeroSection from '@/components/HeroSection';
-import RoleOverviewSection from '@/components/RoleOverviewSection';
-import InteractiveSimulator from '@/components/InteractiveSimulator';
-import ReelsShowcase from '@/components/ReelsShowcase';
+import ForUsers from '@/components/ForUsers';
+import RewardRule from '@/components/RewardRule';
+import ForBusinesses from '@/components/ForBusinesses';
+import StatusAds from '@/components/StatusAds';
 import SecurityTrust from '@/components/SecurityTrust';
+import GetTheApp from '@/components/GetTheApp';
 import Footer from '@/components/Footer';
-import DownloadModal from '@/components/DownloadModal';
+import RevealOnScroll from '@/components/RevealOnScroll';
 
 /**
- * NELO Main Web Application Landing Page.
- * Built around permission-based customer relationships and retained connection rewards.
+ * Nelo Marketplace landing page.
+ *
+ * A server component — only Navbar, StatusAds and the calculator inside
+ * ForBusinesses are client islands. The previous version marked the whole page
+ * `'use client'`, which shipped every static section as client JavaScript.
  */
 export default function Home(): React.JSX.Element {
-  const [activeMode, setActiveMode] = useState<'customer' | 'business'>('customer');
-  const [downloadModalOpen, setDownloadModalOpen] = useState<boolean>(false);
-
-  const handleOpenDownloadModal = (): void => {
-    setDownloadModalOpen(true);
-  };
-
-  const handleCloseDownloadModal = (): void => {
-    setDownloadModalOpen(false);
-  };
-
   return (
-    <main className="min-h-screen relative flex flex-col bg-white">
-      {/* Navigation Bar */}
-      <Navbar
-        activeMode={activeMode}
-        setActiveMode={setActiveMode}
-        onOpenDownloadModal={handleOpenDownloadModal}
-      />
-
-      {/* Hero Section */}
-      <HeroSection
-        activeMode={activeMode}
-        onOpenDownloadModal={handleOpenDownloadModal}
-      />
-
-      {/* Role Overview (Customer vs Business Workflow) */}
-      <RoleOverviewSection
-        activeMode={activeMode}
-        setActiveMode={setActiveMode}
-        onOpenDownloadModal={handleOpenDownloadModal}
-      />
-
-      {/* Interactive Calculator Simulator */}
-      <InteractiveSimulator
-        activeMode={activeMode}
-        onOpenDownloadModal={handleOpenDownloadModal}
-      />
-
-      {/* Short Video Status Ads Feed (Reels) */}
-      <ReelsShowcase
-        onOpenDownloadModal={handleOpenDownloadModal}
-      />
-
-      {/* OTP Security & Trust Section */}
-      <SecurityTrust />
-
-      {/* Footer */}
-      <Footer
-        onOpenDownloadModal={handleOpenDownloadModal}
-      />
-
-      {/* Registration & App Download Modal */}
-      <DownloadModal
-        isOpen={downloadModalOpen}
-        onClose={handleCloseDownloadModal}
-      />
-    </main>
+    <>
+      <Navbar />
+      <main id="main">
+        <HeroSection />
+        <ForUsers />
+        <RewardRule />
+        <ForBusinesses />
+        <StatusAds />
+        <SecurityTrust />
+        <GetTheApp />
+      </main>
+      <Footer />
+      <RevealOnScroll />
+    </>
   );
 }

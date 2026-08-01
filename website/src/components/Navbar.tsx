@@ -1,174 +1,264 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Menu, X } from 'lucide-react';
-
-interface NavbarProps {
-  activeMode?: 'customer' | 'business';
-  setActiveMode?: (mode: 'customer' | 'business') => void;
-  onOpenDownloadModal?: () => void;
-}
+import { Menu, X, ChevronDown } from 'lucide-react';
+import { LinkButton } from '@/components/ui/Button';
+import { NAV_ITEMS } from '@/lib/constants';
 
 /**
- * Floating 15px Rounded Navbar Component.
- * Features a sleek rounded container (15px border radius), navigation links, and action button.
+ * Fixed navigation. Translucent over the page, gaining a hairline and a firmer
+ * background once scrolled.
+ *
+ * The audience links sit in a dropdown built as a disclosure rather than a
+ * menu widget: the contents are ordinary links, so native Tab order is the
+ * right behaviour and arrow-key roving would only get in the way.
  */
-export default function Navbar({
-  onOpenDownloadModal = () => {},
-}: NavbarProps): React.JSX.Element {
+export default function Navbar(): React.JSX.Element {
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [mobileGroup, setMobileGroup] = useState<string | null>(null);
+
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const groupRef = useRef<HTMLDivElement | null>(null);
+  const groupButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const handleScroll = (): void => {
-      if (window.scrollY > 20) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = (): void => setIsScrolled(window.scrollY > 8);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  /* Close on Escape and return focus to the toggle that opened the menu. */
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      setIsMenuOpen(false);
+      toggleRef.current?.focus();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    menuRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMenuOpen]);
+
+  /* Dropdown: Escape closes and restores focus; a click or a Tab landing
+     outside closes without stealing it. */
+  useEffect(() => {
+    if (openGroup === null) return;
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      setOpenGroup(null);
+      groupButtonRef.current?.focus();
+    };
+
+    const closeIfOutside = (event: Event): void => {
+      if (!groupRef.current?.contains(event.target as Node)) setOpenGroup(null);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', closeIfOutside);
+    document.addEventListener('focusin', closeIfOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', closeIfOutside);
+      document.removeEventListener('focusin', closeIfOutside);
+    };
+  }, [openGroup]);
+
   return (
-    <header className="fixed top-3 sm:top-5 left-1/2 -translate-x-1/2 z-50 w-full max-w-[1480px] px-4 sm:px-8 lg:px-12 transition-all duration-300">
-      
-      {/* Floating 15px Rounded Shell */}
-      <div className={`rounded-[15px] transition-all duration-300 border px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between ${
-        isScrolled
-          ? 'bg-white/95 backdrop-blur-xl border-slate-200/90 shadow-sm'
-          : 'bg-white/85 backdrop-blur-md border-slate-950/10 shadow-sm'
-      }`}>
-        
-        {/* Brand Logo & Title */}
-        <Link href="/" className="flex items-center gap-2.5 text-decoration-none group">
-          <div className="relative w-8 h-8 sm:w-9 sm:h-9 transition-transform duration-300 group-hover:scale-105">
-            <Image 
-              src="/logo.svg" 
-              alt="NELO Logo" 
-              fill 
-              className="object-contain"
-              priority
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold text-xl sm:text-2xl tracking-tight text-slate-950 leading-none">
-              NELO
-            </span>
-            <span className="text-[9px] sm:text-[10px] font-bold text-emerald-700 tracking-wider uppercase mt-0.5">
-              Marketplace
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-8 font-semibold text-xs sm:text-sm text-slate-700">
-          <Link href="#how-it-works" className="hover:text-emerald-700 transition-colors">
-            How It Works
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color] duration-300 ${
+        isScrolled || isMenuOpen
+          ? 'bg-surface/80 backdrop-blur-xl border-b border-line'
+          : 'bg-transparent border-b border-transparent'
+      }`}
+    >
+      <div className="mx-auto w-full max-w-[var(--container-content)] px-6 sm:px-8">
+        <div className="flex h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="Nelo Marketplace, home">
+            <Image src="/logo.svg" alt="" width={30} height={30} priority className="h-[30px] w-[30px]" />
+            <span className="text-lg font-semibold tracking-tight text-ink">Nelo</span>
           </Link>
-          <Link href="#simulator" className="hover:text-emerald-700 transition-colors">
-            Calculator
-          </Link>
-          <Link href="#reels-feed" className="hover:text-emerald-700 transition-colors flex items-center gap-1.5">
-            <span>Status Ads</span>
-            <span className="px-2 py-0.5 text-[9px] font-bold bg-lime-400 text-slate-950 rounded-full uppercase">
-              Video
-            </span>
-          </Link>
-          <Link href="#security" className="hover:text-emerald-700 transition-colors">
-            Security
-          </Link>
-          <Link
-            href="/download"
-            className="flex items-center gap-1.5 text-emerald-700 font-bold hover:text-emerald-800 transition-colors"
-          >
-            <span>Get the App</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </nav>
 
-        {/* Download App Action Button */}
-        <div className="hidden lg:flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onOpenDownloadModal}
-            className="pill-btn-dark text-xs px-5 py-2.5"
-          >
-            <span>Download App</span>
-            <ArrowRight className="w-3.5 h-3.5 text-lime-400" />
-          </button>
-        </div>
+          <nav className="hidden md:flex items-center gap-9" aria-label="Main">
+            {NAV_ITEMS.map((item) => {
+              if (!item.children) {
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href as string}
+                    className="text-caption font-medium text-ink-2 transition-[color,background-color,border-color] hover:text-ink"
+                  >
+                    {item.label}
+                  </Link>
+                );
+              }
 
-        {/* Mobile Menu Toggle Button */}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="md:hidden p-1.5 text-slate-950 hover:bg-slate-100 rounded-[10px] transition-colors"
-          aria-label="Toggle menu"
-        >
-          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+              const isOpen = openGroup === item.label;
+              const panelId = `nav-group-${item.label.replace(/\W+/g, '-').toLowerCase()}`;
 
-      </div>
+              return (
+                <div
+                  key={item.label}
+                  ref={groupRef}
+                  className="relative"
+                  onMouseEnter={() => setOpenGroup(item.label)}
+                  onMouseLeave={() => setOpenGroup(null)}
+                >
+                  <button
+                    ref={groupButtonRef}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenGroup(isOpen ? null : item.label)}
+                    className="flex items-center gap-1.5 text-caption font-medium text-ink-2 transition-[color,background-color,border-color] hover:text-ink"
+                  >
+                    {item.label}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-3.5 w-3.5 transition-transform duration-300 ease-out-expo ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden mt-2 bg-white/95 backdrop-blur-xl border border-slate-200 shadow-md rounded-[15px] p-5 space-y-4 animate-fadeIn">
-          <nav className="flex flex-col space-y-1 font-semibold text-xs text-slate-800">
-            <Link
-              href="#how-it-works"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
-            >
-              How It Works
-            </Link>
-            <Link
-              href="#simulator"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
-            >
-              Earnings Calculator
-            </Link>
-            <Link
-              href="#reels-feed"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
-            >
-              Status Video Ads
-            </Link>
-            <Link
-              href="#security"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
-            >
-              Security
-            </Link>
-            <Link
-              href="/download"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold flex items-center justify-between hover:bg-emerald-100 transition-colors"
-            >
-              <span>Get the App</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+                  {/* Rendered always so the panel can fade rather than pop, and
+                      hidden from tab order and screen readers when closed. */}
+                  <div
+                    id={panelId}
+                    inert={!isOpen}
+                    className={`absolute left-1/2 top-full w-60 -translate-x-1/2 pt-3 transition-[opacity,transform] duration-200 ease-out-expo ${
+                      isOpen
+                        ? 'pointer-events-auto translate-y-0 opacity-100'
+                        : 'pointer-events-none -translate-y-1 opacity-0'
+                    }`}
+                  >
+                    <div className="rounded-card border border-line bg-surface p-2 shadow-2">
+                      {item.children.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          onClick={() => setOpenGroup(null)}
+                          className="block rounded-control px-3.5 py-2.5 text-caption font-medium text-ink-2 transition-[color,background-color,border-color] hover:bg-surface-2 hover:text-ink"
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </nav>
 
-          <div className="pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => { setMobileMenuOpen(false); onOpenDownloadModal(); }}
-              className="w-full pill-btn-dark justify-center text-xs py-3"
-            >
-              <span>Download NELO App</span>
-              <ArrowRight className="w-4 h-4 text-lime-400" />
-            </button>
+          <div className="hidden md:block">
+            <LinkButton href="/download" size="md">
+              Get the app
+            </LinkButton>
           </div>
+
+          <button
+            ref={toggleRef}
+            type="button"
+            onClick={() => setIsMenuOpen((open) => !open)}
+            className="md:hidden -mr-2 rounded-control p-2 text-ink transition-[color,background-color,border-color] hover:bg-surface-2"
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-menu"
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+          >
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {isMenuOpen && (
+        <div
+          id="mobile-menu"
+          ref={menuRef}
+          className="md:hidden border-t border-line bg-surface px-6 pb-7 pt-4"
+        >
+          {/* In the drawer the group is listed inline — a dropdown inside a
+              drawer is a tap for no reason. */}
+          <nav className="flex flex-col" aria-label="Main">
+            {NAV_ITEMS.map((item) =>
+              item.children ? (
+                <div key={item.label} className="border-b border-line">
+                  <button
+                    type="button"
+                    aria-expanded={mobileGroup === item.label}
+                    aria-controls={`m-${item.label.replace(/\W+/g, '-').toLowerCase()}`}
+                    onClick={() =>
+                      setMobileGroup(mobileGroup === item.label ? null : item.label)
+                    }
+                    className="flex w-full items-center justify-between py-3.5 text-body font-medium text-ink"
+                  >
+                    {item.label}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-4 w-4 text-ink-3 transition-transform duration-300 ease-out-expo ${
+                        mobileGroup === item.label ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {/* 0fr → 1fr animates to the content's natural height, which
+                      a max-height guess cannot do without clipping or lag. */}
+                  <div
+                    id={`m-${item.label.replace(/\W+/g, '-').toLowerCase()}`}
+                    inert={mobileGroup !== item.label}
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out-expo ${
+                      mobileGroup === item.label
+                        ? 'grid-rows-[1fr] opacity-100'
+                        : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="flex flex-col gap-1 pb-3.5 pl-3">
+                        {item.children.map((child) => (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            onClick={() => setIsMenuOpen(false)}
+                            className="rounded-control py-2 text-caption font-medium text-ink-2"
+                          >
+                            {child.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  key={item.href}
+                  href={item.href as string}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="border-b border-line py-3.5 text-body font-medium text-ink"
+                >
+                  {item.label}
+                </Link>
+              ),
+            )}
+          </nav>
+
+          <LinkButton
+            href="/download"
+            size="lg"
+            className="mt-6 w-full"
+            onClick={() => setIsMenuOpen(false)}
+          >
+            Get the app
+          </LinkButton>
         </div>
       )}
-
     </header>
   );
 }
