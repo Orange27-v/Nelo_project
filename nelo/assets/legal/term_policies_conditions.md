@@ -4,13 +4,15 @@ Absolutely. We'll write this as a **professional legal handbook**, not just a ge
 
 # NELO LEGAL HANDBOOK
 
-**Version 1.1**
+**Version 1.2**
 
 Effective Date: [To be inserted]
 
 Last Updated: [To be inserted]
 
 ## Revision history
+
+**1.2** — Added Story View Rewards. Users may now earn for a Qualified View of a Business Story that carries a funded campaign, in addition to the Sync Reward. Introduces Sections 5.9 (Story View Rewards), 5.10 (Qualified Views) and 5.11 (Limits on Story View Rewards), definitions 1.19–1.21 (Story View Reward, Qualified View, Campaign Budget), and Sections 8.21–8.23 (Rewarded Story Campaigns, Campaign Budgets and Charging, Video Length and Availability). Consequential amendments to 1.5, 1.6, 1.12, 1.18, 5.2, 5.8, 8.2 and 8.3, the last of which now permits long-form video in place of short videos only. Sections 5.9–5.20 of Version 1.1 are renumbered 5.12–5.23.
 
 **1.1** — Added the retention condition. Rewards are earned by retaining a Mutual Sync for the Verification Period, not by saving a contact. Introduces Section 5.6 (Retention of the Mutual Sync), definitions 1.16–1.18 (Unsync, Retention, Forfeiture), and consequential amendments to 1.5, 1.6, 1.10, 3.8, 4.10, 5.4, 5.5, 5.10 and 7.4. Sections 5.6–5.19 of Version 1.0 are renumbered 5.7–5.20.
 
@@ -86,9 +88,12 @@ A request alone does not constitute a completed Mutual Sync.
 
 ## 1.5 Reward
 
-A Reward is an incentive paid by Nelo on behalf of participating Businesses after a successful Mutual Sync has been verified and retained.
+A Reward is an incentive paid by Nelo on behalf of participating Businesses. There are two kinds:
 
-A Reward is earned for a connection that is kept in place, not for the disclosure or transfer of a contact. Nelo does not purchase contact details from Users.
+* A **Sync Reward**, earned after a successful Mutual Sync has been verified and Retained. A Sync Reward is earned for a connection that is kept in place, not for the disclosure or transfer of a contact. Nelo does not purchase contact details from Users.
+* A **Story View Reward**, earned for a Qualified View of a Business Story that carries a funded campaign, as set out in Sections 5.9 to 5.11.
+
+References in this Handbook to a "Reward" apply to both kinds unless the text says otherwise.
 
 Rewards are promotional incentives.
 
@@ -104,7 +109,9 @@ Pending Earnings are not immediately withdrawable.
 
 Pending Earnings remain subject to fraud checks, verification procedures, business review, system audits, and any other validation process deemed necessary by Nelo.
 
-Unless otherwise communicated, Pending Earnings become Available Earnings after five (5) calendar days, provided the Mutual Sync has been retained throughout that period.
+Unless otherwise communicated, Pending Earnings become Available Earnings after five (5) calendar days.
+
+For a Sync Reward, this is subject to the Mutual Sync having been Retained throughout that period. A Story View Reward carries no such condition, because it is not attached to a Mutual Sync — the period is a verification window only.
 
 ---
 
@@ -175,7 +182,9 @@ Nelo reserves the sole discretion to determine whether fraudulent behaviour has 
 
 A Business Story is promotional content published by a Business within Nelo for viewing by eligible Users.
 
-Stories may include images, videos, promotional graphics, announcements, offers, product launches, or other marketing content.
+Stories may include images, videos, promotional graphics, announcements, offers, product launches, or other marketing content. Video Stories may be long-form, up to the maximum length published by Nelo.
+
+A Business Story may carry a funded campaign, in which case a Qualified View of it earns the viewing User a Story View Reward. A Story without a funded campaign earns the viewer nothing.
 
 Business Stories are not endorsements by Nelo.
 
@@ -243,6 +252,32 @@ Retention is the condition on which a Reward is earned.
 Forfeiture is the lapse of a Pending Earning because the Mutual Sync was not Retained.
 
 Forfeiture is not a penalty and does not imply Fraud, wrongdoing, or any breach of these terms. It means only that the condition attached to the Reward was not met.
+
+Forfeiture applies to Sync Rewards. A Story View Reward is not attached to a Mutual Sync and cannot be forfeited by Unsyncing.
+
+---
+
+## 1.19 Story View Reward
+
+A Story View Reward is a Reward earned by a User for a Qualified View of a Business Story that carries a funded campaign.
+
+A Story View Reward is earned for genuine attention given to promotional content. It is not payment for a Mutual Sync, and it does not require the User to sync with, purchase from, or otherwise transact with the Business.
+
+---
+
+## 1.20 Qualified View
+
+A Qualified View is a viewing of a Business Story that satisfies every condition set out in Section 5.10, including the minimum portion of the Story that must be watched, the requirement that the view be the User's first of that Story, and the availability of campaign budget at the time the view qualifies.
+
+A viewing that does not meet those conditions is a permitted use of the Platform that carries no Reward.
+
+---
+
+## 1.21 Campaign Budget
+
+A Campaign Budget is an amount a Business commits from its Wallet Balance to fund Qualified Views of a particular Business Story.
+
+A Campaign Budget is reserved when the campaign is funded and is no longer available to the Business for other purposes while the campaign runs. Any part of it that is not spent on Qualified Views is returned to the Business's Wallet Balance when the campaign ends.
 
 
 
@@ -1175,7 +1210,9 @@ Rewards are promotional incentives and should not be interpreted as wages, salar
 
 # 5.2 Eligibility to Earn Rewards
 
-A User may become eligible to earn a reward when all of the following conditions are satisfied:
+This Section governs Sync Rewards. Eligibility for Story View Rewards is set out in Sections 5.9 to 5.11.
+
+A User may become eligible to earn a Sync Reward when all of the following conditions are satisfied:
 
 * The User has a valid and active Nelo account.
 * The User has successfully completed any required identity or phone verification.
@@ -1300,7 +1337,9 @@ Availability does not guarantee immediate payment, as payout processing times ma
 
 # 5.8 Reward Amounts
 
-Reward amounts are determined by Nelo and participating Businesses.
+Reward amounts are determined by Nelo and participating Businesses. This applies to both Sync Rewards and Story View Rewards.
+
+The amounts currently payable are published within the Platform. Where an amount may be changed by Nelo without a new release of the app, the figure shown within the Platform is the figure that applies.
 
 Reward values may vary depending on:
 
@@ -1318,7 +1357,58 @@ Such modifications do not affect rewards that have already become Available Earn
 
 ---
 
-# 5.9 Fraud Reviews
+# 5.9 Story View Rewards
+
+In addition to the Sync Reward described above, a User may earn a **Story View Reward** by watching a Business Story that carries a funded campaign.
+
+A Story View Reward is earned for genuine attention given to promotional content. It is not payment for a Mutual Sync, and it does not require the User to sync with, purchase from, or otherwise transact with the Business.
+
+Not every Business Story carries a reward. A Story earns the viewer nothing unless the Business has funded a campaign behind it and that campaign has budget remaining at the moment the view qualifies.
+
+A Story View Reward becomes a Pending Earning when it is earned and becomes an Available Earning in accordance with Sections 5.4, 5.5 and 5.7. The Verification Period applies to Story View Rewards as it does to Sync Rewards.
+
+Because a Story View Reward is not attached to a Mutual Sync, Unsyncing from a Business does not forfeit a Story View Reward already earned from that Business's Stories.
+
+The amount payable for one Qualified View is set by Nelo, is published within the Platform, and may be changed in accordance with Section 5.8. A change does not affect a Story View Reward that has already become an Available Earning.
+
+---
+
+# 5.10 Qualified Views
+
+A Story View Reward is earned only for a **Qualified View**.
+
+A view of a Business Story qualifies only where all of the following are satisfied:
+
+* The Story is viewed by a real, verified User.
+* The User meets the campaign's targeting criteria.
+* The User watches at least the minimum portion of the Story determined by Nelo.
+* The view is the User's first qualifying view of that Story.
+* The Business's campaign has remaining budget at the time the view qualifies.
+* The view passes Nelo's fraud detection and verification checks.
+
+The minimum portion required is calculated as a proportion of the Story's running time, subject to a maximum requirement that applies however long the Story runs. A longer Story therefore does not require proportionately longer viewing. The proportion, the minimum and the maximum are determined by Nelo and published within the Platform.
+
+A User earns at most one Story View Reward from any given Story. Watching the same Story again, on the same or a different device, earns nothing further.
+
+Nelo may verify reported viewing against its own records and those of its media providers, and may disregard or adjust any reported figure it determines does not reflect genuine viewing. Nelo's determination of whether a view qualified is final, subject to Section 5.15.
+
+---
+
+# 5.11 Limits on Story View Rewards
+
+Nelo may set a maximum amount a User can earn from Story View Rewards in any period, including a daily maximum. Any such limit is published within the Platform and may be changed at any time.
+
+Once a limit is reached, further views earn nothing for the remainder of the period, even where those views would otherwise qualify.
+
+A view that does not earn a reward — because a limit was reached, because the campaign budget was exhausted, or for any other reason set out in this Policy — remains a permitted use of the Platform. It simply carries no reward.
+
+Story View Rewards are subject to the fraud review, revocation and appeal provisions of Sections 5.12 to 5.15 in the same way as Sync Rewards.
+
+Repeated attempts to earn Story View Rewards without genuinely viewing the content — including by automating playback, misreporting viewing, or using multiple accounts — constitute Fraud under Part VII and may result in forfeiture of earnings and suspension of the account.
+
+---
+
+# 5.12 Fraud Reviews
 
 Nelo uses automated systems and manual review processes to detect fraudulent behaviour.
 
@@ -1337,7 +1427,7 @@ Where fraud is suspected, Nelo may delay, reduce, or cancel rewards while invest
 
 ---
 
-# 5.10 Revoked Rewards
+# 5.13 Revoked Rewards
 
 Revocation under this Section is distinct from forfeiture under Section 5.6. Forfeiture means a Reward was never earned because the connection was not retained. Revocation means a Reward that would otherwise have been earned is withdrawn for the reasons below.
 
@@ -1354,7 +1444,7 @@ Where rewards have already been withdrawn due to fraud, Nelo reserves the right 
 
 ---
 
-# 5.11 Business Reports
+# 5.14 Business Reports
 
 Businesses may report suspicious or invalid Mutual Syncs during the verification period.
 
@@ -1366,7 +1456,7 @@ Nelo's decision shall be final unless otherwise required by applicable law.
 
 ---
 
-# 5.12 User Appeals
+# 5.15 User Appeals
 
 Where a reward is cancelled or withheld, Users may submit an appeal through the Platform.
 
@@ -1378,7 +1468,7 @@ Nelo aims to review appeals within a reasonable period but does not guarantee sp
 
 ---
 
-# 5.13 Minimum Withdrawal Amount
+# 5.16 Minimum Withdrawal Amount
 
 Nelo may establish a minimum withdrawal threshold.
 
@@ -1388,7 +1478,7 @@ Minimum thresholds may change from time to time and will be displayed within the
 
 ---
 
-# 5.14 Maximum Withdrawal Limits
+# 5.17 Maximum Withdrawal Limits
 
 To support fraud prevention, regulatory compliance, and operational stability, Nelo may impose:
 
@@ -1401,7 +1491,7 @@ These limits may vary depending on account verification status, payment provider
 
 ---
 
-# 5.15 Taxes
+# 5.18 Taxes
 
 Users are solely responsible for determining whether any taxes apply to rewards received through the Platform.
 
@@ -1413,7 +1503,7 @@ Users should seek independent professional advice regarding their individual tax
 
 ---
 
-# 5.16 Expired Rewards
+# 5.19 Expired Rewards
 
 Where required for operational or legal reasons, Nelo may establish expiry periods for inactive accounts or unclaimed Available Earnings.
 
@@ -1423,7 +1513,7 @@ Nelo will not intentionally cancel valid earnings without prior notice where suc
 
 ---
 
-# 5.17 Errors
+# 5.20 Errors
 
 If rewards are credited due to:
 
@@ -1441,7 +1531,7 @@ Nelo may adjust account balances to correct such errors.
 
 ---
 
-# 5.18 No Employment Relationship
+# 5.21 No Employment Relationship
 
 Participation in Nelo does not create:
 
@@ -1457,7 +1547,7 @@ Nothing contained in this Policy shall be interpreted as creating an employer-em
 
 ---
 
-# 5.19 Modification of the Rewards Programme
+# 5.22 Modification of the Rewards Programme
 
 Nelo reserves the right to:
 
@@ -1473,7 +1563,7 @@ Changes will generally apply prospectively and will not affect rewards that have
 
 ---
 
-# 5.20 Final Determination
+# 5.23 Final Determination
 
 To protect the integrity of the Platform, Nelo retains the right to make final determinations regarding reward eligibility, verification outcomes, and fraud investigations, subject to applicable law and any rights Users may have under consumer protection legislation.
 
@@ -2199,7 +2289,9 @@ Businesses may publish temporary promotional content known as **Business Stories
 
 Business Stories are designed to help Businesses communicate with Users in a visually engaging format similar to social media story experiences.
 
-Stories may remain visible for a limited period determined by Nelo.
+A Business may fund a campaign behind a Story, in which case Users who watch it are rewarded for Qualified Views and the Business is charged for each one. Rewarded campaigns are governed by Sections 8.21 to 8.23.
+
+Stories may remain visible for a limited period determined by Nelo. A Story remains available for at least as long as its own running time.
 
 After expiry, Stories may be archived or permanently deleted in accordance with Nelo's retention policies.
 
@@ -2210,7 +2302,7 @@ After expiry, Stories may be archived or permanently deleted in accordance with 
 Businesses may publish content including:
 
 * Promotional images.
-* Short videos.
+* Videos, including long-form video up to the maximum length published by Nelo.
 * Product launches.
 * Flash sales.
 * Discount offers.
@@ -2516,8 +2608,47 @@ Nelo may amend this Policy from time to time to reflect:
 
 Material changes will be communicated through the Platform or other appropriate channels.
 
+---
 
+# 8.21 Rewarded Story Campaigns
 
+A Business may fund a campaign behind a Business Story. Users who watch that Story are rewarded for Qualified Views, and the Business is charged for each Qualified View.
+
+For each Qualified View the Business pays a single amount made up of the Story View Reward paid to the User and Nelo's platform fee. Both components, and the total, are shown to the Business before a campaign is funded.
+
+The Business is charged only for Qualified Views as defined in Section 5.10. The Business is not charged for:
+
+* views that do not reach the minimum viewing threshold;
+* repeat views by a User who has already earned from that Story;
+* views that fail Nelo's fraud detection or verification checks;
+* views by Users outside the campaign's targeting criteria;
+* impressions, appearances in a feed, or any view that does not qualify.
+
+Funding a campaign does not guarantee any number of views, any level of engagement, any Mutual Syncs, or any commercial outcome.
+
+---
+
+# 8.22 Campaign Budgets and Charging
+
+A Campaign Budget is reserved from the Business's Wallet Balance when the campaign is funded. Reserved funds are not available for other purposes while the campaign runs.
+
+A campaign stops paying for views once its budget is exhausted or its end date passes, whichever comes first. Any part of the budget not spent on Qualified Views is returned to the Business's Wallet Balance once no reward earned from the campaign remains pending.
+
+The price per Qualified View is fixed at the moment a campaign is funded. Where Nelo changes its published rates, the change applies to campaigns funded afterwards and does not alter the price of a campaign already running.
+
+A Business that has insufficient funds may not publish a Business Story and may not be shown to Users as available for syncing. This is not a suspension and carries no implication of wrongdoing; it reflects only that the Business cannot presently meet the cost of the activity concerned.
+
+Amounts charged for Qualified Views are not refundable except where Nelo determines that a view should not have been charged.
+
+---
+
+# 8.23 Video Length and Availability
+
+Businesses may publish long-form video Stories up to the maximum length published by Nelo. Nelo may change that maximum at any time, and may refuse or remove a video that exceeds it.
+
+Where a Story carries a funded campaign, the minimum viewing required for a Qualified View is calculated as set out in Section 5.10. Publishing a longer video does not require Users to watch proportionately longer before the Business is charged, and does not entitle the Business to a lower price per Qualified View.
+
+Nelo may remove stored media for Stories that ended some time ago. Removal of media does not affect the record of what was published, nor any charge already made or reward already earned.
 
 
 

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -116,6 +117,19 @@ class Story extends Model
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
+    }
+
+    /**
+     * The budget behind this story, if it has one.
+     *
+     * Nullable by design: a story without a campaign is an ordinary post that
+     * pays nobody, which is still supported.
+     *
+     * @return HasOne<StoryCampaign, $this>
+     */
+    public function campaign(): HasOne
+    {
+        return $this->hasOne(StoryCampaign::class);
     }
 
     /** @return HasMany<StoryView, $this> */

@@ -11,7 +11,7 @@ const String kLegalHandbookAsset = 'assets/legal/term_policies_conditions.md';
 
 /// Bump on every substantive change to the handbook. Recorded against each
 /// acceptance, and the trigger for re-consent.
-const String kLegalVersion = '1.1';
+const String kLegalVersion = '1.2';
 
 /// Customer terms.
 ///

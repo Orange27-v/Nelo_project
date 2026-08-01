@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\ViewRate;
+
 /**
  * The marketplace rules have to agree with each other and with the client.
  *
@@ -39,6 +41,73 @@ it('agrees with the constants the app ships', function () {
     ! file_exists(__DIR__.'/../../../nelo/lib/config/constants.dart'),
     'the Flutter app is not checked out beside the backend'
 );
+
+/*
+ * The view rate splits for the same reason the sync price does. It is a
+ * separate assertion because the numbers live in the database rather than in
+ * config — an administrator can move them between deploys, so the invariant has
+ * to be a property of the model rather than of a config file somebody reviewed.
+ */
+it('splits the view charge exhaustively', function () {
+    $rate = new ViewRate([
+        'reward_kobo' => 100,
+        'platform_fee_kobo' => 50,
+    ]);
+
+    expect($rate->charge()->kobo)
+        ->toBe($rate->reward()->kobo + $rate->platformFee()->kobo)
+        ->toBe(150);
+});
+
+it('answers sensibly before an administrator has set anything', function () {
+    // A column default only applies to an INSERT. Without explicit defaults on
+    // the unsaved model every one of these is null, and charge() is a 500 on
+    // every story upload on a host nobody has configured.
+    $rate = ViewRate::current();
+
+    expect($rate->exists)->toBeFalse()
+        ->and($rate->is_active)->toBeFalse()
+        ->and($rate->charge()->kobo)->toBe(150)
+        ->and($rate->qualifyingSeconds(5_400))->toBe(300);
+});
+
+it('matches the column defaults it duplicates', function () {
+    // The model spells out defaults the migration also declares. They have to
+    // agree, or a fresh host and a migrated one behave differently.
+    $migrated = ViewRate::create([]);
+
+    foreach (ViewRate::DEFAULTS as $key => $value) {
+        expect($migrated->fresh()->{$key})->toEqual($value);
+    }
+});
+
+it('asks for five minutes of a ninety-minute video, and less of a short one', function () {
+    $rate = new ViewRate([
+        'qualify_percent' => 50,
+        'qualify_floor_seconds' => 3,
+        'qualify_ceiling_seconds' => 300,
+    ]);
+
+    // Half the running time, until that would be more than anybody will sit
+    // through for one reward — then it stops rising.
+    expect($rate->qualifyingSeconds(6))->toBe(3)        // floor, not 3s of 6s
+        ->and($rate->qualifyingSeconds(30))->toBe(15)
+        ->and($rate->qualifyingSeconds(60))->toBe(30)
+        ->and($rate->qualifyingSeconds(600))->toBe(300) // ceiling starts biting
+        ->and($rate->qualifyingSeconds(5_400))->toBe(300); // 90 minutes → 5 min
+});
+
+it('never asks for more watching than a story has', function () {
+    // A ceiling above the running time would make a short story unqualifiable,
+    // which is a rate an administrator can enter and would never see fail.
+    $rate = new ViewRate([
+        'qualify_percent' => 100,
+        'qualify_floor_seconds' => 3,
+        'qualify_ceiling_seconds' => 300,
+    ]);
+
+    expect($rate->qualifyingSeconds(5))->toBeLessThanOrEqual(5);
+});
 
 it('keeps a story alive for at least as long as the free tier promises', function () {
     expect(config('nelo.stories.lifetimes.pro'))

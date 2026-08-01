@@ -84,7 +84,27 @@ return [
             'pro' => 86_400,      // 24 hours
             'max' => 86_400,
         ],
-        'signed_url_ttl' => 900,  // 15 minutes, capped further by time left
+        /*
+         * The longest video a business may publish. Long-form is the point of
+         * the rewarded-view product — a merchant buys watch time, not a
+         * six-second glance — but it has to be bounded, because everything
+         * downstream of it is billed: encoding, storage, and egress on every
+         * play.
+         */
+        'max_duration_seconds' => 5_400, // 90 minutes
+
+        /*
+         * 15 minutes, or long enough to finish the video, whichever is more —
+         * then capped by whatever is left of the story.
+         *
+         * A short story still gets a short URL, which is what limits the value
+         * of a leaked link. A 90-minute video cannot: a URL that dies 15
+         * minutes in makes the video unfinishable, and a viewer who cannot
+         * finish it cannot qualify for the reward.
+         */
+        'signed_url_ttl' => 900,
+        'signed_url_slack' => 300, // headroom over the running time for pauses
+
         'purge_after_days' => 7,  // delete from Bunny once expired this long
         'max_caption_length' => 120,
     ],
@@ -100,7 +120,7 @@ return [
     |
     */
 
-    'legal_version' => env('NELO_LEGAL_VERSION', '1.1'),
+    'legal_version' => env('NELO_LEGAL_VERSION', '1.2'),
 
     'legal_documents' => [
         'terms.user' => 'user',

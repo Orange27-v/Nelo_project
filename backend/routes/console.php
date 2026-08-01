@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Domain\Ledger\ReconcileLedger;
 use App\Domain\Rewards\SweepMaturedRewards;
 use App\Domain\Stories\ExpireStories;
+use App\Domain\Stories\PurgeExpiredMedia;
+use App\Domain\Stories\SettleFinishedCampaigns;
+use App\Domain\Stories\SweepMaturedViewRewards;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
@@ -26,6 +29,41 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::call(fn () => app(SweepMaturedRewards::class)())
     ->name('rewards:sweep')
     ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+/*
+ * The same sweep for story-view rewards. Separate from the sync one because
+ * they are separate tables, and separate tables because widening the sync
+ * reward's unique index to fit these would dismantle "one reward per business,
+ * ever".
+ *
+ * Retiring elapsed campaigns and returning what they did not spend rides along
+ * here rather than on its own schedule: a merchant whose campaign ended is
+ * waiting on money, and there is no reason to make them wait longer than the
+ * rewards do.
+ */
+Schedule::call(function () {
+    app(SweepMaturedViewRewards::class)();
+
+    $settle = app(SettleFinishedCampaigns::class);
+    $settle->retireElapsed();
+    $settle();
+})
+    ->name('story-views:sweep')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+/*
+ * Storage is billed monthly forever, and nothing was ever deleting it — a
+ * story that ran for one hour a year ago is still being paid for. Tolerable
+ * for a sixty-second clip; not for ninety minutes of video.
+ *
+ * Nightly rather than often: nothing depends on it being timely, and it is a
+ * long series of calls to Bunny.
+ */
+Schedule::call(fn () => app(PurgeExpiredMedia::class)())
+    ->name('stories:purge')
+    ->dailyAt('04:00')
     ->withoutOverlapping();
 
 /*

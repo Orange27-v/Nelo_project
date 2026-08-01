@@ -70,6 +70,33 @@ final class BunnyStream
     }
 
     /**
+     * How long the encoded video actually runs, in seconds.
+     *
+     * Asked of Bunny rather than taken from the upload, because this number
+     * decides how long somebody has to watch before they are paid — and the
+     * device that uploaded the file is the last thing that should get a say in
+     * that. Bunny reports `length` once encoding has finished; zero means it
+     * has not, and the caller keeps what it had.
+     */
+    public function durationSeconds(string $videoId): int
+    {
+        try {
+            $response = Http::withHeaders(['AccessKey' => $this->apiKey])
+                ->acceptJson()
+                ->timeout(20)
+                ->get(self::API."/library/{$this->libraryId}/videos/{$videoId}");
+        } catch (ConnectionException $e) {
+            throw MediaException::unreachable($e->getMessage());
+        }
+
+        if ($response->failed()) {
+            throw MediaException::rejected("Bunny Stream returned HTTP {$response->status()}");
+        }
+
+        return max(0, (int) ($response->json('length') ?? 0));
+    }
+
+    /**
      * Remove the media once the story is long dead.
      *
      * Storage is billed monthly forever; a free-tier story that ran for one

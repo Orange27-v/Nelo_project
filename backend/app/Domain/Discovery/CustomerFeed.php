@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Discovery;
 
+use App\Domain\Ledger\AccountKind;
 use App\Models\Business;
 use App\Models\Connection;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Businesses a customer might want to sync with.
@@ -37,7 +40,8 @@ final class CustomerFeed
             // Only businesses whose audience includes something this customer
             // chose. An empty interest set means an empty feed, which is
             // correct — nobody has permission to reach them yet.
-            ->whereHas('targetInterests', fn (Builder $q) => $q->whereIn('interests.id', $interests));
+            ->whereHas('targetInterests', fn (Builder $q) => $q->whereIn('interests.id', $interests))
+            ->whereIn('id', $this->solvent());
 
         if (! empty($filters['state'])) {
             $query->where('state', $filters['state']);
@@ -64,5 +68,27 @@ final class CustomerFeed
             ->orderByDesc('verified_at')
             ->orderBy('id')
             ->paginate($perPage);
+    }
+
+    /**
+     * Businesses whose wallet covers the sync they are being offered for.
+     *
+     * Accepting a sync places a hold for the full price, so a merchant who
+     * cannot cover it fails at the last step — after the customer has chosen
+     * them and tapped accept. Better never to have offered: an empty wallet is
+     * the merchant's problem to fix, not a dead end for the customer.
+     *
+     * A subquery against the ledger rather than a cached column on `businesses`.
+     * `balance_kobo` is already described as a cache of the entries, reconciled
+     * nightly and alerted on when it drifts; a second cache of that would be a
+     * second thing to drift, and this one would drift silently.
+     */
+    private function solvent(): QueryBuilder
+    {
+        return DB::table('ledger_accounts')
+            ->select('owner_id')
+            ->where('owner_type', (new Business)->getMorphClass())
+            ->where('kind', AccountKind::BusinessAvailable->value)
+            ->where('balance_kobo', '>=', (int) config('nelo.sync_price_kobo'));
     }
 }

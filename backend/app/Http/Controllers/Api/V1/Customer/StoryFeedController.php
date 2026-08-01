@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Customer;
 
 use App\Domain\Stories\RecordStoryView;
+use App\Domain\Stories\RecordWatchProgress;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Stories\ReactToStoryRequest;
+use App\Http\Requests\Stories\RecordWatchRequest;
 use App\Models\Story;
 use App\Models\StoryReaction;
 use App\Services\Media\BunnyStream;
@@ -56,6 +58,30 @@ final class StoryFeedController extends Controller
         app(RecordStoryView::class)($story, $request->user());
 
         return response()->json($this->present($story->load('business')));
+    }
+
+    /**
+     * How much of the story has been watched so far.
+     *
+     * Answers what the viewer has been credited with and what they still need,
+     * rather than echoing what they sent — the server clamps the figure, and a
+     * client that believes it watched more than it is credited for should be
+     * showing the server's number.
+     */
+    public function watch(RecordWatchRequest $request, Story $story): JsonResponse
+    {
+        abort_unless($story->isPlayable(), 410, 'That story has ended.');
+
+        $view = app(RecordWatchProgress::class)(
+            $story,
+            $request->user(),
+            $request->integer('watched_seconds'),
+        );
+
+        return response()->json([
+            'watched_seconds' => $view->watched_seconds,
+            'qualified' => $view->hasQualified(),
+        ], 202);
     }
 
     public function react(ReactToStoryRequest $request, Story $story): JsonResponse

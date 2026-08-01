@@ -87,6 +87,15 @@ Route::middleware(['auth:sanctum', 'profile:customer'])
         // link kept from a story that has ended is worthless.
         Route::get('stories', [StoryFeedController::class, 'index']);
         Route::get('stories/{story}', [StoryFeedController::class, 'show']);
+        /*
+         * Watch progress, sent every few seconds while a story plays. Throttled
+         * well above the heartbeat rate: this is the endpoint that decides who
+         * gets paid, so a client hammering it should be stopped, but an honest
+         * one watching several long videos must not be.
+         */
+        Route::post('stories/{story}/watch', [StoryFeedController::class, 'watch'])
+            ->middleware('throttle:120,1');
+
         Route::post('stories/{story}/react', [StoryFeedController::class, 'react']);
         Route::post('stories/{story}/share', [StoryFeedController::class, 'share']);
     });

@@ -9,11 +9,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * One person saw one story, once.
+ * One person saw one story, once — and how much of it they watched.
+ *
+ * `watched_seconds` is a high-water mark, not a running total: the app reports
+ * cumulative progress so a dropped heartbeat costs nothing, and the server only
+ * ever moves the number up.
  *
  * @property int $id
  * @property int $story_id
  * @property int $user_id
+ * @property int $watched_seconds
+ * @property Carbon|null $qualified_at
  * @property Carbon $viewed_at
  * @property-read Story $story
  * @property-read User $user
@@ -36,7 +42,17 @@ class StoryView extends Model
 
     protected function casts(): array
     {
-        return ['viewed_at' => 'datetime'];
+        return [
+            'viewed_at' => 'datetime',
+            'qualified_at' => 'datetime',
+            'watched_seconds' => 'integer',
+        ];
+    }
+
+    /** Whether this view has already been counted as watched enough. */
+    public function hasQualified(): bool
+    {
+        return $this->qualified_at !== null;
     }
 
     /** @return BelongsTo<Story, $this> */

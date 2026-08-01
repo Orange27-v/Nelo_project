@@ -68,6 +68,24 @@ class DiscoveryRepository {
   Future<Story> story(int id) async =>
       Story.fromJson(await _api.get('/customer/stories/$id'));
 
+  /// Report how much of a story has been watched.
+  ///
+  /// Cumulative seconds, not a delta: a heartbeat lost on a bad connection
+  /// would otherwise cost the viewer the watch time it carried, and this
+  /// number is what decides whether they are paid.
+  ///
+  /// Answers what the server credited, which is not always what was sent — it
+  /// clamps against the story's length and against how long the story has
+  /// actually been open.
+  Future<StoryWatch> reportWatch(int storyId, int watchedSeconds) async {
+    final body = await _api.post(
+      '/customer/stories/$storyId/watch',
+      body: {'watched_seconds': watchedSeconds},
+    );
+
+    return StoryWatch.fromJson(body);
+  }
+
   Future<void> react(int storyId, String emoji) =>
       _api.post('/customer/stories/$storyId/react', body: {'emoji': emoji});
 
