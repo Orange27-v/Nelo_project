@@ -156,8 +156,20 @@ export interface Delta {
   delta: number | null;
 }
 
+/**
+ * One row per day across the window, empty days included — the API fills them
+ * so a chart cannot draw a straight line across a quiet week.
+ */
+export interface SeriesPoint {
+  date: string;
+  signups: number;
+  connections: number;
+  cleared_kobo: number;
+}
+
 export interface Metrics {
   period_days: number;
+  series: SeriesPoint[];
   money: {
     platform_revenue_kobo: number;
     customer_balances_kobo: number;

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { SearchX } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { ListControls, Pager } from '@/components/list-controls';
@@ -46,7 +47,11 @@ export default async function BusinessesPage({
       <Card className="gap-0 py-0 overflow-hidden">
         <CardContent className="px-0">
           {page.data.length === 0 ? (
-            <EmptyState title="No businesses found" description="Try a different search." />
+            <EmptyState
+              icon={SearchX}
+              title="No businesses found"
+              description="Try a different search."
+            />
           ) : (
             <DataTable>
               <TableHeader>

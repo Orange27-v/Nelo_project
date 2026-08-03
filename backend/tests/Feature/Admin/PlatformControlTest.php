@@ -54,6 +54,28 @@ it('reports no delta when the previous window was empty', function () {
         ->assertJsonPath('data.growth.signups.delta', null);
 });
 
+/**
+ * A chart that omits the empty days draws a straight line across a quiet week
+ * and makes it look like activity.
+ */
+it('returns a row for every day in the window, including empty ones', function () {
+    Sanctum::actingAs(Admin::factory()->create(), ['*'], 'admin');
+
+    User::factory()->create(['created_at' => now()->subDays(3)]);
+
+    $series = $this->getJson('/api/v1/admin/metrics?period=7')
+        ->assertOk()
+        ->json('data.series');
+
+    expect($series)->toHaveCount(8) // the window, plus today
+        ->and($series[0])->toHaveKeys(['date', 'signups', 'connections', 'cleared_kobo']);
+
+    $signups = array_sum(array_column($series, 'signups'));
+
+    expect($signups)->toBe(1)
+        ->and(array_filter($series, fn ($day) => $day['signups'] === 0))->not->toBeEmpty();
+});
+
 it('counts suspended accounts', function () {
     Sanctum::actingAs(Admin::factory()->create(), ['*'], 'admin');
 

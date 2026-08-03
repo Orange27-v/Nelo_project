@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { SearchX } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { ListControls, Pager } from '@/components/list-controls';
@@ -47,6 +48,7 @@ export default async function UsersPage({
         <CardContent className="px-0">
           {page.data.length === 0 ? (
             <EmptyState
+              icon={SearchX}
               title="No customers found"
               description="Try a different name or phone number."
             />

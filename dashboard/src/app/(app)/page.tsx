@@ -9,6 +9,8 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import { ActivityChart } from '@/components/charts/activity-chart';
+import { RewardsChart } from '@/components/charts/rewards-chart';
 import { PageHeader, StatCard } from '@/components/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -141,7 +143,40 @@ export default async function DashboardPage({
         </div>
       </section>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Activity</CardTitle>
+          <CardDescription>
+            Sign-ups and connections per day. Days with nothing on them are shown, so a quiet
+            stretch reads as one.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActivityChart data={metrics.series} />
+        </CardContent>
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Connection rewards</CardTitle>
+            <CardDescription>
+              Value by state. Forfeited means the connection was broken inside its window.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RewardsChart
+              data={(['pending', 'cleared', 'forfeited'] as const).map((state) => ({
+                state,
+                label: state[0].toUpperCase() + state.slice(1),
+                value: rewards.sync[state].total_kobo,
+                count: rewards.sync[state].count,
+                fill: `var(--color-${state})`,
+              }))}
+            />
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Awaiting review</CardTitle>
@@ -163,46 +198,46 @@ export default async function DashboardPage({
             ))}
           </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Rewards</CardTitle>
-            <CardDescription>
-              Connection rewards and story-view rewards, counted separately.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-0">
-            <DataTable>
-              <TableHeader>
-                <TableRow>
-                  <Th>State</Th>
-                  <Th align="right">Connections</Th>
-                  <Th align="right">Story views</Th>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(['pending', 'cleared', 'forfeited'] as const).map((status) => (
-                  <TableRow key={status}>
-                    <Td className="capitalize">{status}</Td>
-                    <Td align="right" numeric>
-                      {naira(rewards.sync[status].total_kobo)}
-                      <span className="ml-1.5 text-xs text-muted-foreground">
-                        {number(rewards.sync[status].count)}
-                      </span>
-                    </Td>
-                    <Td align="right" numeric>
-                      {naira(rewards.story_views[status].total_kobo)}
-                      <span className="ml-1.5 text-xs text-muted-foreground">
-                        {number(rewards.story_views[status].count)}
-                      </span>
-                    </Td>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </DataTable>
-          </CardContent>
-        </Card>
       </div>
+
+      <Card className="gap-0 py-0 overflow-hidden">
+        <CardHeader className="py-4">
+          <CardTitle>Rewards in full</CardTitle>
+          <CardDescription>
+            The same figures as a table, with story-view rewards alongside.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="px-0">
+          <DataTable>
+            <TableHeader>
+              <TableRow>
+                <Th>State</Th>
+                <Th align="right">Connections</Th>
+                <Th align="right">Story views</Th>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(['pending', 'cleared', 'forfeited'] as const).map((status) => (
+                <TableRow key={status}>
+                  <Td className="capitalize">{status}</Td>
+                  <Td align="right" numeric>
+                    {naira(rewards.sync[status].total_kobo)}
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {number(rewards.sync[status].count)}
+                    </span>
+                  </Td>
+                  <Td align="right" numeric>
+                    {naira(rewards.story_views[status].total_kobo)}
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {number(rewards.story_views[status].count)}
+                    </span>
+                  </Td>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
+        </CardContent>
+      </Card>
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium text-muted-foreground">Stories, last {days} days</h2>

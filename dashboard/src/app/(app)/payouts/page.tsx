@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Info } from 'lucide-react';
+import { CheckCircle2, Info } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
@@ -41,6 +41,7 @@ export default async function PayoutsPage() {
         <CardContent className="px-0">
           {page.data.length === 0 ? (
             <EmptyState
+              icon={CheckCircle2}
               title="Nothing to approve"
               description="Every withdrawal has been dealt with."
             />

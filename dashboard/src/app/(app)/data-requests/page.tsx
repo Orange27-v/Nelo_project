@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
+import { CheckCircle2 } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import * as api from '@/lib/api';
@@ -27,7 +29,11 @@ export default async function DataRequestsPage() {
       <Card className="gap-0 py-0 overflow-hidden">
         <CardContent className="px-0">
           {page.data.length === 0 ? (
-            <EmptyState title="No outstanding requests" />
+            <EmptyState
+              icon={CheckCircle2}
+              title="No outstanding requests"
+              description="No export or erasure request is waiting."
+            />
           ) : (
             <DataTable>
               <TableHeader>

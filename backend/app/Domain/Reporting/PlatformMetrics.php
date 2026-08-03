@@ -56,10 +56,76 @@ final class PlatformMetrics
             'period_days' => $days,
             'money' => $this->money(),
             'growth' => $this->growth($since, $previousSince),
+            'series' => $this->series($since, $days),
             'rewards' => $this->rewards(),
             'stories' => $this->stories($since),
             'queues' => $this->queues(),
         ];
+    }
+
+    /**
+     * A row per day across the window, for the dashboard's chart.
+     *
+     * Bucketed in PHP rather than with a database DATE() expression, for the
+     * same reason InsightsController buckets its hours that way: the app runs
+     * on MySQL and the tests on SQLite, and the two disagree about date
+     * functions. Fetching timestamps and grouping them here behaves the same
+     * on both.
+     *
+     * Every day in the window is present, including the ones where nothing
+     * happened. A chart that silently omits empty days draws a straight line
+     * between the two sides of a quiet week and makes it look like activity.
+     *
+     * @return list<array{date: string, signups: int, connections: int, cleared_kobo: int}>
+     */
+    private function series(Carbon $since, int $days): array
+    {
+        $from = $since->copy()->startOfDay();
+
+        $bucket = function (string $model, string $column, ?string $sum = null) use ($from): array {
+            $rows = $model::query()
+                ->where($column, '>=', $from)
+                ->get([$column, ...($sum ? [$sum] : [])]);
+
+            $totals = [];
+
+            foreach ($rows as $row) {
+                $day = $row->{$column}?->toDateString();
+
+                if ($day === null) {
+                    continue;
+                }
+
+                $totals[$day] = ($totals[$day] ?? 0) + ($sum ? (int) $row->{$sum} : 1);
+            }
+
+            return $totals;
+        };
+
+        $signups = $bucket(User::class, 'created_at');
+        $connections = $bucket(Connection::class, 'synced_at');
+        $cleared = $bucket(Reward::class, 'cleared_at', 'amount_kobo');
+
+        $series = [];
+
+        for ($offset = 0; $offset <= $days; $offset++) {
+            $day = $from->copy()->addDays($offset);
+
+            if ($day->isFuture() && ! $day->isToday()) {
+                break;
+            }
+
+            $key = $day->toDateString();
+
+            $series[] = [
+                'date' => $key,
+                'signups' => $signups[$key] ?? 0,
+                'connections' => $connections[$key] ?? 0,
+                'cleared_kobo' => $cleared[$key] ?? 0,
+            ];
+        }
+
+        return $series;
     }
 
     /**

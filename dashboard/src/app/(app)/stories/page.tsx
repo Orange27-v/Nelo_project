@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { CheckCircle2 } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { PageHeader } from '@/components/page-header';
@@ -28,7 +29,11 @@ export default async function StoriesPage() {
       <Card className="gap-0 py-0 overflow-hidden">
         <CardContent className="px-0">
           {page.data.length === 0 ? (
-            <EmptyState title="Nothing to review" />
+            <EmptyState
+              icon={CheckCircle2}
+              title="Nothing to review"
+              description="Every story has had a decision."
+            />
           ) : (
             <DataTable>
               <TableHeader>

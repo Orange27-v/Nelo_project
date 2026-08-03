@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { Images } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { PageHeader, StatCard } from '@/components/page-header';
@@ -65,7 +66,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ id: s
             </CardHeader>
             <CardContent className="px-0">
               {business.stories.length === 0 ? (
-                <EmptyState title="No stories posted" />
+                <EmptyState icon={Images} title="No stories posted" />
               ) : (
                 <DataTable>
                   <TableHeader>

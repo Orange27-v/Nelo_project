@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { Banknote } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { PageHeader, StatCard } from '@/components/page-header';
@@ -98,7 +99,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
             </CardHeader>
             <CardContent className="px-0">
               {user.payouts.length === 0 ? (
-                <EmptyState title="No withdrawals yet" />
+                <EmptyState icon={Banknote} title="No withdrawals yet" />
               ) : (
                 <DataTable>
                   <TableHeader>

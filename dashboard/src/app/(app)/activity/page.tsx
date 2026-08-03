@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { History } from 'lucide-react';
 
 import { DataTable, EmptyState, TableBody, TableHeader, TableRow, Td, Th } from '@/components/data-table';
 import { Pager } from '@/components/list-controls';
@@ -70,7 +71,11 @@ export default async function ActivityPage({
       <Card className="gap-0 py-0 overflow-hidden">
         <CardContent className="px-0">
           {page.data.length === 0 ? (
-            <EmptyState title="Nothing recorded yet" />
+            <EmptyState
+              icon={History}
+              title="Nothing recorded yet"
+              description="Administrator actions appear here as they happen."
+            />
           ) : (
             <DataTable>
               <TableHeader>
