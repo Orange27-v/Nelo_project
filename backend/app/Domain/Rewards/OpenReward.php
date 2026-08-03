@@ -9,9 +9,9 @@ use App\Domain\Ledger\PlaceHold;
 use App\Domain\Ledger\Wallet;
 use App\Models\Business;
 use App\Models\Connection;
+use App\Models\PlatformRate;
 use App\Models\Reward;
 use App\Notifications\Events\WalletLow;
-use App\Support\Money;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -53,11 +53,18 @@ final class OpenReward
      */
     public function __invoke(Connection $connection): ?Reward
     {
-        $rewardAmount = Money::fromKobo((int) config('nelo.reward_kobo'));
-        $syncPrice = Money::fromKobo((int) config('nelo.sync_price_kobo'));
+        /*
+         * Read once, here, and snapshotted onto the reward below. An
+         * administrator moving the price mid-transaction must not price one
+         * half of this reward differently from the other.
+         */
+        $rates = PlatformRate::current();
+
+        $rewardAmount = $rates->reward();
+        $syncPrice = $rates->syncPrice();
 
         try {
-            $opened = DB::transaction(function () use ($connection, $rewardAmount, $syncPrice) {
+            $opened = DB::transaction(function () use ($connection, $rewardAmount, $syncPrice, $rates) {
                 $reward = Reward::create([
                     'connection_id' => $connection->id,
                     'user_id' => $connection->user_id,
@@ -67,7 +74,7 @@ final class OpenReward
                     'status' => RewardStatus::Pending,
                     'synced_at' => $connection->synced_at,
                     'clears_at' => $connection->synced_at->copy()
-                        ->addDays((int) config('nelo.clearance_days')),
+                        ->addDays($rates->clearance_days),
                 ]);
 
                 // Throws InsufficientFunds, which rolls the reward back with
@@ -125,7 +132,7 @@ final class OpenReward
      */
     private function warnIfRunningOut(Business $business): void
     {
-        $price = Money::fromKobo((int) config('nelo.sync_price_kobo'));
+        $price = PlatformRate::current()->syncPrice();
 
         if ($price->isZero()) {
             return;

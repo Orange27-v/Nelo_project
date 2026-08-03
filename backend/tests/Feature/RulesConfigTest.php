@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\PlatformRate;
 use App\Models\ViewRate;
 
 /**
@@ -41,6 +42,40 @@ it('agrees with the constants the app ships', function () {
     ! file_exists(__DIR__.'/../../../nelo/lib/config/constants.dart'),
     'the Flutter app is not checked out beside the backend'
 );
+
+/*
+ * The sync price now lives in a table an administrator can edit, but
+ * config/nelo.php is still where its defaults are stated and still what the
+ * assertions above check. PlatformRate::DEFAULTS restates those numbers, so
+ * the two have to be held together — otherwise a fresh host starts on one set
+ * of terms and the config file documents another.
+ */
+it('defaults the platform rates to what the config file says', function () {
+    expect(PlatformRate::DEFAULTS['sync_price_kobo'])->toBe(config('nelo.sync_price_kobo'))
+        ->and(PlatformRate::DEFAULTS['reward_kobo'])->toBe(config('nelo.reward_kobo'))
+        ->and(PlatformRate::DEFAULTS['platform_fee_kobo'])->toBe(config('nelo.platform_fee_kobo'))
+        ->and(PlatformRate::DEFAULTS['clearance_days'])->toBe(config('nelo.clearance_days'))
+        ->and(PlatformRate::DEFAULTS['withdrawal_min_kobo'])->toBe(config('nelo.withdrawal.min_kobo'))
+        ->and(PlatformRate::DEFAULTS['withdrawal_max_kobo'])->toBe(config('nelo.withdrawal.max_kobo'))
+        ->and(PlatformRate::DEFAULTS['withdrawal_daily_max_kobo'])->toBe(config('nelo.withdrawal.daily_max_kobo'))
+        ->and(PlatformRate::DEFAULTS['auto_approve_below_kobo'])->toBe(config('nelo.withdrawal.auto_approve_below_kobo'));
+});
+
+it('splits the sync price exhaustively on an unconfigured host', function () {
+    $rate = PlatformRate::current();
+
+    expect($rate->exists)->toBeFalse()
+        ->and($rate->splitIsExhaustive())->toBeTrue()
+        ->and($rate->syncPrice()->kobo)->toBe(3_600);
+});
+
+it('matches the platform rate column defaults it duplicates', function () {
+    $migrated = PlatformRate::create([]);
+
+    foreach (PlatformRate::DEFAULTS as $key => $value) {
+        expect($migrated->fresh()->{$key})->toEqual($value);
+    }
+});
 
 /*
  * The view rate splits for the same reason the sync price does. It is a
