@@ -10,6 +10,7 @@ use App\Domain\Ledger\PostTransaction;
 use App\Domain\Ledger\Wallet;
 use App\Models\BankAccount;
 use App\Models\Payout;
+use App\Models\PlatformRate;
 use App\Models\User;
 use App\Services\Payments\PaystackClient;
 use App\Support\Money;
@@ -49,7 +50,7 @@ final class RequestPayout
              * silent delay.
              */
             $needsApproval = $amount->greaterThan(
-                Money::fromKobo((int) config('nelo.withdrawal.auto_approve_below_kobo'))
+                PlatformRate::current()->autoApproveBelow()
             );
 
             $payout = Payout::create([
@@ -90,8 +91,10 @@ final class RequestPayout
             throw PayoutException::accountNotPayable();
         }
 
-        $minimum = Money::fromKobo((int) config('nelo.withdrawal.min_kobo'));
-        $maximum = Money::fromKobo((int) config('nelo.withdrawal.max_kobo'));
+        $rates = PlatformRate::current();
+
+        $minimum = $rates->withdrawalMinimum();
+        $maximum = $rates->withdrawalMaximum();
 
         if ($amount->lessThan($minimum)) {
             throw PayoutException::belowMinimum($minimum);
@@ -115,7 +118,7 @@ final class RequestPayout
 
     private function assertWithinDailyLimit(User $user, Money $amount): void
     {
-        $limit = Money::fromKobo((int) config('nelo.withdrawal.daily_max_kobo'));
+        $limit = PlatformRate::current()->withdrawalDailyMaximum();
 
         // Failed and reversed payouts do not count: the customer never got
         // that money, so holding it against their limit would punish them for
