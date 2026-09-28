@@ -86,6 +86,12 @@ class DiscoveryRepository {
     return StoryWatch.fromJson(body);
   }
 
+  /// Explicitly claim the reward for watching a qualified story.
+  Future<StoryClaimResult> claimReward(int storyId) async {
+    final body = await _api.post('/customer/stories/$storyId/claim');
+    return StoryClaimResult.fromJson(body);
+  }
+
   Future<void> react(int storyId, String emoji) =>
       _api.post('/customer/stories/$storyId/react', body: {'emoji': emoji});
 

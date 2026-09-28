@@ -39,13 +39,11 @@ final class RecordWatchProgress
      */
     private const CLOCK_SLACK_SECONDS = 5;
 
-    public function __construct(private readonly ChargeQualifiedView $charge) {}
-
     public function __invoke(Story $story, User $user, int $reportedSeconds): StoryView
     {
         $rate = ViewRate::current();
 
-        $outcome = DB::transaction(function () use ($story, $user, $reportedSeconds, $rate) {
+        return DB::transaction(function () use ($story, $user, $reportedSeconds, $rate) {
             /*
              * Locked because heartbeats overlap. Two in flight at once must not
              * both decide this is the moment the view qualified.
@@ -79,26 +77,8 @@ final class RecordWatchProgress
 
             $view->forceFill($attributes)->save();
 
-            return [$view, $justQualified];
+            return $view;
         });
-
-        [$view, $justQualified] = $outcome;
-
-        /*
-         * Charged outside the transaction above, and only on the heartbeat that
-         * tipped it over.
-         *
-         * Separate because the two are answering different questions: this view
-         * was watched enough, which stays true regardless, and this view is
-         * owed money, which depends on a budget that may have just run out. A
-         * campaign with nothing left leaves the qualification standing and
-         * simply pays nobody.
-         */
-        if ($justQualified) {
-            ($this->charge)($view);
-        }
-
-        return $view;
     }
 
     /**

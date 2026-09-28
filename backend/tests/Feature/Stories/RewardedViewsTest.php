@@ -114,7 +114,7 @@ describe('funding a campaign', function () {
 
         $this->rate->update(['reward_kobo' => 500, 'platform_fee_kobo' => 250]);
 
-        expect($campaign->fresh()->charge()->kobo)->toBe(150);
+        expect($campaign->fresh()->charge()->kobo)->toBe(300);
     });
 });
 
@@ -130,10 +130,10 @@ describe('charging a qualified view', function () {
         $reward = app(ChargeQualifiedView::class)($view);
 
         expect($reward)->not->toBeNull()
-            ->and($reward->amount_kobo)->toBe(100)
-            ->and($reward->platform_fee_kobo)->toBe(50)
+            ->and($reward->amount_kobo)->toBe(200)
+            ->and($reward->platform_fee_kobo)->toBe(100)
             ->and($reward->status)->toBe(RewardStatus::Pending)
-            ->and($this->campaign->fresh()->spent_kobo)->toBe(150);
+            ->and($this->campaign->fresh()->spent_kobo)->toBe(300);
 
         // R1's shape, kept: qualifying credits nothing. The money is still the
         // merchant's held balance until the window closes.
@@ -148,13 +148,13 @@ describe('charging a qualified view', function () {
 
         expect($second)->toBeNull()
             ->and(StoryViewReward::count())->toBe(1)
-            ->and($this->campaign->fresh()->spent_kobo)->toBe(150);
+            ->and($this->campaign->fresh()->spent_kobo)->toBe(300);
     });
 
     it('never spends past the budget', function () {
         // Exactly one view's worth.
         $campaign = StoryCampaign::whereKey($this->campaign->id)->first();
-        $campaign->update(['budget_kobo' => 150]);
+        $campaign->update(['budget_kobo' => 300]);
 
         $first = app(ChargeQualifiedView::class)(($this->qualifiedView)($this->story));
         $second = app(ChargeQualifiedView::class)(
@@ -163,13 +163,13 @@ describe('charging a qualified view', function () {
 
         expect($first)->not->toBeNull()
             ->and($second)->toBeNull()
-            ->and($campaign->fresh()->spent_kobo)->toBe(150)
+            ->and($campaign->fresh()->spent_kobo)->toBe(300)
             ->and($campaign->fresh()->status)->toBe(StoryCampaign::EXHAUSTED);
     });
 
     it('stops paying one person once they have had their day\'s worth', function () {
         // Two views' worth of cap, then a third view that must not pay.
-        $this->rate->update(['daily_reward_cap_kobo' => 200]);
+        $this->rate->update(['daily_reward_cap_kobo' => 400]);
 
         foreach (range(1, 3) as $n) {
             $story = ($this->storyFor)();
@@ -199,10 +199,10 @@ describe('clearing a view reward', function () {
 
         expect(app(ClearViewReward::class)($this->reward))->toBeTrue();
 
-        expect(($this->balance)(AccountKind::UserAvailable, $this->customer))->toBe(100)
-            ->and(($this->balance)(AccountKind::PlatformRevenue))->toBe(50)
+        expect(($this->balance)(AccountKind::UserAvailable, $this->customer))->toBe(200)
+            ->and(($this->balance)(AccountKind::PlatformRevenue))->toBe(100)
             // Taken out of the hold, and the two credits account for all of it.
-            ->and(($this->balance)(AccountKind::BusinessHeld, $this->business))->toBe(30_000 - 150);
+            ->and(($this->balance)(AccountKind::BusinessHeld, $this->business))->toBe(30_000 - 300);
     });
 
     it('will not clear before the window closes', function () {
@@ -216,7 +216,7 @@ describe('clearing a view reward', function () {
         app(ClearViewReward::class)($this->reward);
         app(ClearViewReward::class)($this->reward->fresh());
 
-        expect(($this->balance)(AccountKind::UserAvailable, $this->customer))->toBe(100);
+        expect(($this->balance)(AccountKind::UserAvailable, $this->customer))->toBe(200);
     });
 
     it('is queued by the sweeper once matured', function () {
@@ -254,7 +254,7 @@ describe('settling what a campaign did not spend', function () {
         // Everything except the one view that was actually paid for.
         expect(($this->balance)(AccountKind::BusinessHeld, $this->business))->toBe(0)
             ->and(($this->balance)(AccountKind::BusinessAvailable, $this->business))
-            ->toBe(1_000_000 - 150);
+            ->toBe(1_000_000 - 300);
     });
 
     it('returns a remainder once, not twice', function () {

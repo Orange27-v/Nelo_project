@@ -14,7 +14,10 @@ declare(strict_types=1);
 */
 
 use App\Http\Controllers\Api\V1\Webhooks\BunnyWebhookController;
+use App\Http\Controllers\Api\V1\Webhooks\CloudflareWebhookController;
 use App\Http\Controllers\Api\V1\Webhooks\PaystackWebhookController;
 
 Route::post('paystack', PaystackWebhookController::class);
 Route::post('bunny', BunnyWebhookController::class);
+Route::post('cloudflare', CloudflareWebhookController::class);
+Route::post('cloudflare/stream', CloudflareWebhookController::class);

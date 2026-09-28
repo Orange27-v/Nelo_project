@@ -39,9 +39,9 @@ class ViewRate extends Model
      */
     public const DEFAULTS = [
         'is_active' => false,
-        'reward_kobo' => 100,
-        'platform_fee_kobo' => 50,
-        'qualify_percent' => 50,
+        'reward_kobo' => 200,
+        'platform_fee_kobo' => 100,
+        'qualify_percent' => 100,
         'qualify_floor_seconds' => 3,
         'qualify_ceiling_seconds' => 300,
         'daily_reward_cap_kobo' => 20_000,

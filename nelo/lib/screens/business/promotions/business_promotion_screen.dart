@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:nelo/logic/blocs/business/stories_bloc.dart';
 import 'package:nelo/screens/business/widgets/business_app_bar_actions.dart';
 import 'package:nelo/screens/headers/headers.dart';
+import 'package:video_player/video_player.dart';
 
 /// BUSINESS content upload — post a story.
 ///
@@ -59,12 +60,14 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
   ];
 
   static const _maxCaption = 120;
+  static const _maxVideoDuration = Duration(seconds: 99);
 
   final _caption = TextEditingController();
   final _picker = ImagePicker();
 
   String? _selectedDuration;
   File? _media;
+  Duration? _videoDuration;
   bool _isVideo = false;
 
   @override
@@ -86,12 +89,16 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
   /// Video and image take different paths on the way up — one resumable and
   /// direct, the other proxied — so which was chosen is recorded here rather
   /// than guessed from the file extension later.
+  ///
+  /// Enforces a strict maximum duration of 1 minute 39 seconds (99 seconds)
+  /// using the platform picker's trimmer and an explicit in-app duration
+  /// check with guidance to cut/trim the video if it exceeds 99s.
   Future<void> _pick({required bool video}) async {
     try {
       final picked = video
           ? await _picker.pickVideo(
               source: ImageSource.gallery,
-              maxDuration: const Duration(seconds: 60),
+              maxDuration: _maxVideoDuration,
             )
           : await _picker.pickImage(
               source: ImageSource.gallery,
@@ -104,9 +111,37 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
 
       if (picked == null || !mounted) return;
 
+      Duration? videoDuration;
+      if (video) {
+        final file = File(picked.path);
+        final controller = VideoPlayerController.file(file);
+        try {
+          await controller.initialize();
+          videoDuration = controller.value.duration;
+        } catch (_) {
+          if (mounted) {
+            AppToast.show(
+              context,
+              message: 'Could not read video. Please choose a valid video.',
+              type: ToastType.error,
+            );
+          }
+          return;
+        } finally {
+          await controller.dispose();
+        }
+
+        if (videoDuration > _maxVideoDuration) {
+          if (!mounted) return;
+          _showVideoTooLongSheet(videoDuration);
+          return;
+        }
+      }
+
       setState(() {
         _media = File(picked.path);
         _isVideo = video;
+        _videoDuration = videoDuration;
       });
     } on Exception {
       if (mounted) {
@@ -117,6 +152,17 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
         );
       }
     }
+  }
+
+  void _showVideoTooLongSheet(Duration duration) {
+    AppBottomSheet.show(
+      context: context,
+      child: _VideoTooLongSheet(
+        duration: duration,
+        maxDuration: _maxVideoDuration,
+        onTrimAgain: () => _pick(video: true),
+      ),
+    );
   }
 
   void _post() {
@@ -151,6 +197,7 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
 
           setState(() {
             _media = null;
+            _videoDuration = null;
             _selectedDuration = null;
             _caption.clear();
           });
@@ -196,11 +243,15 @@ class _BusinessPromotionScreenState extends State<BusinessPromotionScreen> {
                   _UploadZone(
                     media: _media,
                     isVideo: _isVideo,
+                    videoDuration: _videoDuration,
                     isUploading: state.isUploading,
                     progress: state.progress,
                     onPickVideo: () => _pick(video: true),
                     onPickImage: () => _pick(video: false),
-                    onRemove: () => setState(() => _media = null),
+                    onRemove: () => setState(() {
+                      _media = null;
+                      _videoDuration = null;
+                    }),
                   ),
                   const SizedBox(height: 24),
 
@@ -332,6 +383,7 @@ class _CaptionField extends StatelessWidget {
 class _UploadZone extends StatelessWidget {
   final File? media;
   final bool isVideo;
+  final Duration? videoDuration;
   final bool isUploading;
   final double progress;
 
@@ -342,6 +394,7 @@ class _UploadZone extends StatelessWidget {
   const _UploadZone({
     required this.media,
     required this.isVideo,
+    this.videoDuration,
     required this.isUploading,
     required this.progress,
     required this.onPickVideo,
@@ -397,10 +450,11 @@ class _UploadZone extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 4),
-                      // The real size, read off the file. This line used to
-                      // read "0:28 · 12.4 MB" whatever was picked.
+                      // Formatted video duration and file size
                       Text(
-                        _size(file),
+                        isVideo && videoDuration != null
+                            ? '${formatDuration(videoDuration!)} · ${_size(file)}'
+                            : _size(file),
                         style: textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurface
                               .withValues(alpha: 0.5),
@@ -473,7 +527,7 @@ class _UploadZone extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Up to 60 seconds of video, or a single photo.',
+            'Up to 1m 39s of video (99s max), or a single photo.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
@@ -499,6 +553,14 @@ class _UploadZone extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String formatDuration(Duration d) {
+    final minutes = d.inMinutes;
+    final seconds = d.inSeconds % 60;
+    final mStr = minutes.toString().padLeft(2, '0');
+    final sStr = seconds.toString().padLeft(2, '0');
+    return '$mStr:$sStr';
   }
 
   static String _size(File file) {
@@ -747,6 +809,128 @@ class _PostedSheet extends StatelessWidget {
           CustomButton.primary(
             text: 'Done',
             onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Displayed when a chosen video exceeds the 1m 39s (99s) maximum duration limit.
+/// Guides the merchant to trim or cut the video before uploading.
+class _VideoTooLongSheet extends StatelessWidget {
+  const _VideoTooLongSheet({
+    required this.duration,
+    required this.maxDuration,
+    required this.onTrimAgain,
+  });
+
+  final Duration duration;
+  final Duration maxDuration;
+  final VoidCallback onTrimAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  CupertinoIcons.scissors,
+                  color: Colors.amber,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Video Exceeds 1m 39s',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'The selected video is ${_UploadZone.formatDuration(duration)}, but stories cannot exceed ${_UploadZone.formatDuration(maxDuration)} (1 minute 39 seconds).',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(kDefaultBorderRadius),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  CupertinoIcons.info_circle,
+                  size: 18,
+                  color: kPrimaryColor,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'To trim your video, open your phone Gallery / Photos app, tap Edit > Trim to under 1m 39s, and save.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          CustomButton.primary(
+            text: 'Choose Trimmed Video',
+            onPressed: () {
+              Navigator.of(context).pop();
+              onTrimAgain();
+            },
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Cancel',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
           ),
         ],
       ),

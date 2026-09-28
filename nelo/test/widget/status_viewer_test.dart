@@ -94,4 +94,8 @@ class _StubDiscovery implements DiscoveryRepository {
 
   @override
   Future<void> share(int storyId) async {}
+
+  @override
+  Future<StoryClaimResult> claimReward(int storyId) async =>
+      const StoryClaimResult(success: true, rewardKobo: 200);
 }

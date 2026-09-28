@@ -123,6 +123,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Cloudflare Stream
+    |--------------------------------------------------------------------------
+    |
+    | Video transcoding, storage, and global edge delivery via Cloudflare Stream.
+    | Handles direct creator TUS uploads and signed webhook notifications.
+    |
+    */
+    'cloudflare' => [
+        'stream' => [
+            'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+            'api_token' => env('CLOUDFLARE_API_TOKEN'),
+            'subdomain' => env('CLOUDFLARE_STREAM_SUBDOMAIN', 'videodelivery.net'),
+            'webhook_secret' => env('CLOUDFLARE_WEBHOOK_SECRET'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Firebase Cloud Messaging
     |--------------------------------------------------------------------------
     |

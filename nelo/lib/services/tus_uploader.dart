@@ -54,38 +54,49 @@ class TusUploader {
     void Function(double progress)? onProgress,
     String? caption,
   }) async {
-    final endpoint = intent['tus_endpoint'] as String?;
-    final videoId = intent['video_id'] as String?;
-    final libraryId = intent['library_id']?.toString();
-    final signature = intent['signature'] as String?;
-    final expiry = intent['expires_at'];
+    final length = await file.length();
+    final uploadUrl = intent['upload_url'] as String?;
 
-    if (endpoint == null ||
-        videoId == null ||
-        libraryId == null ||
-        signature == null ||
-        expiry == null) {
-      throw const UploadException(
-        'The upload could not be started. Try again.',
-        isRetryable: false,
+    final String location;
+    final Map<String, String> headers;
+
+    if (uploadUrl != null && uploadUrl.isNotEmpty) {
+      // Cloudflare Direct Creator Upload — direct one-time TUS location
+      location = uploadUrl;
+      headers = const {};
+    } else {
+      // Bunny Stream Direct Upload
+      final endpoint = intent['tus_endpoint'] as String?;
+      final videoId = intent['video_id'] as String?;
+      final libraryId = intent['library_id']?.toString();
+      final signature = intent['signature'] as String?;
+      final expiry = intent['expires_at'];
+
+      if (endpoint == null ||
+          videoId == null ||
+          libraryId == null ||
+          signature == null ||
+          expiry == null) {
+        throw const UploadException(
+          'The upload could not be started. Try again.',
+          isRetryable: false,
+        );
+      }
+
+      headers = <String, String>{
+        'AuthorizationSignature': signature,
+        'AuthorizationExpire': expiry.toString(),
+        'VideoId': videoId,
+        'LibraryId': libraryId,
+      };
+
+      location = await _create(
+        endpoint: endpoint,
+        headers: headers,
+        length: length,
+        title: caption,
       );
     }
-
-    final length = await file.length();
-
-    final headers = <String, String>{
-      'AuthorizationSignature': signature,
-      'AuthorizationExpire': expiry.toString(),
-      'VideoId': videoId,
-      'LibraryId': libraryId,
-    };
-
-    final location = await _create(
-      endpoint: endpoint,
-      headers: headers,
-      length: length,
-      title: caption,
-    );
 
     var offset = 0;
 

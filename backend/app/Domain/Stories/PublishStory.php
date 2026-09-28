@@ -6,12 +6,13 @@ namespace App\Domain\Stories;
 
 use App\Models\Story;
 use App\Services\Media\BunnyStream;
+use App\Services\Media\CloudflareStream;
 use App\Services\Media\MediaException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Bunny finished encoding: start the clock.
+ * Video transcoding finished: start the clock.
  *
  * `expires_at` is set HERE, not when the upload began. A merchant whose video
  * took four minutes to encode would otherwise lose four minutes of a one-hour
@@ -21,7 +22,10 @@ use Illuminate\Support\Facades\Log;
  */
 final class PublishStory
 {
-    public function __construct(private readonly BunnyStream $bunny) {}
+    public function __construct(
+        private readonly CloudflareStream $cloudflare,
+        private readonly BunnyStream $bunny,
+    ) {}
 
     public function __invoke(Story $story): bool
     {
@@ -101,8 +105,12 @@ final class PublishStory
             return 0;
         }
 
+        $useCloudflare = (string) config('services.cloudflare.stream.account_id') !== '';
+
         try {
-            return $this->bunny->durationSeconds($story->bunny_video_id);
+            return $useCloudflare
+                ? $this->cloudflare->durationSeconds($story->bunny_video_id)
+                : $this->bunny->durationSeconds($story->bunny_video_id);
         } catch (MediaException $e) {
             Log::warning('Could not read the encoded length', [
                 'story' => $story->id,

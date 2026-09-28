@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Services\Media\BunnyStorage;
 use App\Services\Media\BunnyStream;
+use App\Services\Media\CloudflareStream;
 use App\Services\Media\SignedMediaUrl;
 use App\Services\Messaging\LogChannel;
 use App\Services\Messaging\OtpChannel;
@@ -43,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
             libraryId: (string) $app['config']['services.bunny.stream.library_id'],
             apiKey: (string) $app['config']['services.bunny.stream.api_key'],
             cdnHostname: (string) $app['config']['services.bunny.stream.cdn_hostname'],
+        ));
+
+        $this->app->singleton(CloudflareStream::class, fn ($app) => new CloudflareStream(
+            accountId: (string) ($app['config']['services.cloudflare.stream.account_id'] ?? ''),
+            apiToken: (string) ($app['config']['services.cloudflare.stream.api_token'] ?? ''),
+            subdomain: (string) ($app['config']['services.cloudflare.stream.subdomain'] ?? 'videodelivery.net'),
         ));
 
         $this->app->singleton(BunnyStorage::class, fn ($app) => new BunnyStorage(

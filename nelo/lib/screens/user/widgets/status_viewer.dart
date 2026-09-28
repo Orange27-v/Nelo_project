@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nelo/data/api_exception.dart';
 import 'package:nelo/data/repositories/discovery_repository.dart';
+import 'package:nelo/logic/blocs/wallet/wallet_bloc.dart';
 import 'package:nelo/models/story.dart';
 import 'package:nelo/screens/headers/headers.dart';
 import 'package:nelo/screens/user/widgets/status_reactions.dart';
@@ -45,6 +47,9 @@ class _StatusViewerState extends State<StatusViewer>
 
   AnimationController? _animController;
   bool _isPaused = false;
+  bool _showClaimPrompt = false;
+  bool _isClaiming = false;
+  bool _claimSuccess = false;
 
   /// Map key: "businessIndex_statusIndex", value: list of StatusReaction
   final Map<String, List<StatusReaction>> _reactionsMap = {};
@@ -130,6 +135,11 @@ class _StatusViewerState extends State<StatusViewer>
     final item = statuses[statusIndex];
     final durationSec = item.durationSeconds;
 
+    // Reset reward claim states on each status load
+    _showClaimPrompt = false;
+    _isClaiming = false;
+    _claimSuccess = false;
+
     // Anything owed for the slide being left behind goes now, before the
     // reporter is pointed at the next one.
     unawaited(_watch.flush());
@@ -144,7 +154,7 @@ class _StatusViewerState extends State<StatusViewer>
       if (status == AnimationStatus.completed) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            _nextStatus();
+            _onStoryCompleted();
           }
         });
       }
@@ -155,6 +165,24 @@ class _StatusViewerState extends State<StatusViewer>
     });
 
     _animController!.forward();
+  }
+
+  void _onStoryCompleted() {
+    final statuses = _currentStories;
+    if (_currentStatusIndex >= statuses.length) return;
+    final currentItem = statuses[_currentStatusIndex];
+
+    // If the story has an unclaimed reward, pause and show the claim prompt
+    if (currentItem.hasReward && !currentItem.alreadyClaimed) {
+      _animController?.stop();
+      setState(() {
+        _isPaused = true;
+        _showClaimPrompt = true;
+      });
+      return;
+    }
+
+    _nextStatus();
   }
 
   void _nextStatus() {
@@ -323,6 +351,7 @@ class _StatusViewerState extends State<StatusViewer>
             onLongPressEnd: (_) => _resume(),
             onLongPressCancel: _resume,
             onTapUp: (details) {
+              if (_showClaimPrompt) return;
               final width = MediaQuery.of(context).size.width;
               final tapPosition = details.globalPosition.dx;
               if (tapPosition < width * 0.3) {
@@ -357,7 +386,7 @@ class _StatusViewerState extends State<StatusViewer>
                             url: statusImageUrl,
                             paused: _isPaused,
                             onPosition: _watch.progress,
-                            onCompleted: _nextStatus,
+                            onCompleted: _onStoryCompleted,
                           )
                         : CachedNetworkImage(
                             imageUrl: statusImageUrl,
@@ -489,6 +518,37 @@ class _StatusViewerState extends State<StatusViewer>
                                         fontSize: 12,
                                       ),
                                     ),
+                                    if (currentItem.hasReward)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 2),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              currentItem.alreadyClaimed
+                                                  ? Icons.check_circle_outline_rounded
+                                                  : Icons.stars_rounded,
+                                              color: currentItem.alreadyClaimed
+                                                  ? Colors.white60
+                                                  : colorScheme.primary,
+                                              size: 11,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              currentItem.alreadyClaimed
+                                                  ? 'Reward Claimed'
+                                                  : 'Rewarded Story',
+                                              style: TextStyle(
+                                                color: currentItem.alreadyClaimed
+                                                    ? Colors.white60
+                                                    : Colors.white,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -512,60 +572,63 @@ class _StatusViewerState extends State<StatusViewer>
 
                         const Spacer(),
 
-                        // Bottom Section: Caption & Reaction Rail
-                        Padding(
-                          padding: const EdgeInsets.only(
-                              left: 16.0, right: 16.0, bottom: 16.0),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              // Caption Box with Smooth Fade Transition
-                              Expanded(
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 250),
-                                  child: caption.isNotEmpty
-                                      ? Container(
-                                          key: ValueKey<String>(
-                                              'caption_${bIndex}_$safeIndex'),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 10,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black
-                                                .withValues(alpha: 0.55),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            border: Border.all(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.15),
+                        // Bottom Section: Claim Reward Prompt OR Caption & Reaction Rail
+                        if (_showClaimPrompt)
+                          _buildClaimPromptCard(context, colorScheme)
+                        else
+                          Padding(
+                            padding: const EdgeInsets.only(
+                                left: 16.0, right: 16.0, bottom: 16.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                // Caption Box with Smooth Fade Transition
+                                Expanded(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 250),
+                                    child: caption.isNotEmpty
+                                        ? Container(
+                                            key: ValueKey<String>(
+                                                'caption_${bIndex}_$safeIndex'),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 10,
                                             ),
-                                          ),
-                                          child: Text(
-                                            caption,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 14,
-                                              height: 1.35,
+                                            decoration: BoxDecoration(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.55),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.15),
+                                              ),
                                             ),
-                                            maxLines: 4,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        )
-                                      : const SizedBox.shrink(
-                                          key: ValueKey('empty_caption')),
+                                            child: Text(
+                                              caption,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 14,
+                                                height: 1.35,
+                                              ),
+                                              maxLines: 4,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          )
+                                        : const SizedBox.shrink(
+                                            key: ValueKey('empty_caption')),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Reaction Rail
-                              StatusReactionRail(
-                                reactions: currentReactions,
-                                onReact: (rIdx) => _handleReaction(rIdx),
-                                onAddEmoji: _handleAddEmoji,
-                              ),
-                            ],
+                                const SizedBox(width: 12),
+                                // Reaction Rail
+                                StatusReactionRail(
+                                  reactions: currentReactions,
+                                  onReact: (rIdx) => _handleReaction(rIdx),
+                                  onAddEmoji: _handleAddEmoji,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -576,6 +639,220 @@ class _StatusViewerState extends State<StatusViewer>
         },
       ),
     );
+  }
+
+  Widget _buildClaimPromptCard(BuildContext context, ColorScheme colorScheme) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      padding: const EdgeInsets.all(20.0),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141A1E).withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.15),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.6),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.celebration_rounded,
+                  color: colorScheme.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Story Completed!',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Reward available to claim',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: _isClaiming ? null : _handleClaimReward,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colorScheme.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: _isClaiming
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : _claimSuccess
+                      ? const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.check_circle_rounded, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'REWARD CLAIMED!',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        )
+                      : const Text(
+                          'CLAIM REWARD',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _showClaimPrompt = false;
+              });
+              _nextStatus();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                'Skip to next →',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleClaimReward() async {
+    final statuses = _currentStories;
+    if (_currentStatusIndex >= statuses.length) return;
+    final currentItem = statuses[_currentStatusIndex];
+
+    final discovery = context.read<DiscoveryRepository>();
+    WalletBloc? walletBloc;
+    try {
+      walletBloc = context.read<WalletBloc>();
+    } catch (_) {}
+
+    setState(() {
+      _isClaiming = true;
+    });
+
+    try {
+      // Ensure the latest watch heartbeat is flushed before claim
+      await _watch.flush();
+
+      final result = await discovery.claimReward(currentItem.id);
+
+      if (!mounted) return;
+
+      if (result.success) {
+        HapticFeedback.mediumImpact();
+        setState(() {
+          _isClaiming = false;
+          _claimSuccess = true;
+        });
+
+        // Update the story copy in our in-memory list
+        final updatedStory = currentItem.copyWith(alreadyClaimed: true);
+        final currentList = widget.businesses[_currentBusinessIndex];
+        final itemIndex = currentList.indexWhere((s) => s.id == currentItem.id);
+        if (itemIndex != -1) {
+          currentList[itemIndex] = updatedStory;
+        }
+
+        // Silently request a wallet refresh
+        walletBloc?.add(const WalletRequested(silent: true));
+
+        await Future.delayed(const Duration(milliseconds: 1200));
+
+        if (mounted) {
+          setState(() {
+            _showClaimPrompt = false;
+            _claimSuccess = false;
+          });
+          _nextStatus();
+        }
+      } else {
+        setState(() {
+          _isClaiming = false;
+        });
+        if (mounted && result.message != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result.message!),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isClaiming = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content:
+              Text(e is ApiException ? e.message : 'Unable to claim reward.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildProgressBar({

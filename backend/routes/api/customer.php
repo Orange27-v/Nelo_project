@@ -96,6 +96,9 @@ Route::middleware(['auth:sanctum', 'profile:customer'])
         Route::post('stories/{story}/watch', [StoryFeedController::class, 'watch'])
             ->middleware('throttle:120,1');
 
+        Route::post('stories/{story}/claim', [StoryFeedController::class, 'claim'])
+            ->middleware('throttle:30,1');
+
         Route::post('stories/{story}/react', [StoryFeedController::class, 'react']);
         Route::post('stories/{story}/share', [StoryFeedController::class, 'share']);
     });

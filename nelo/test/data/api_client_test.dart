@@ -4,6 +4,7 @@ import 'package:nelo/data/api_client.dart';
 import 'package:nelo/data/api_exception.dart';
 import 'package:nelo/data/token_store.dart';
 import 'package:nelo/models/money.dart';
+import 'package:nelo/services/device_identity_service.dart';
 
 import '../support/fake_storage.dart';
 
@@ -74,6 +75,29 @@ void main() {
       respond(204, '');
 
       expect(await api.delete('/me'), isEmpty);
+    });
+
+    test('attaches device identity headers when DeviceIdentityService is configured', () async {
+      final deviceIdentity = DeviceIdentityService(storage: FakeStorage());
+      final clientWithDevice = ApiClient(
+        tokens: tokens,
+        deviceIdentity: deviceIdentity,
+        dio: dio,
+        baseUrl: 'http://test.local/api/v1',
+      );
+
+      late RequestOptions seen;
+      dio.httpClientAdapter = _StubAdapter(
+        status: 200,
+        body: const {},
+        onRequest: (options) => seen = options,
+      );
+
+      await clientWithDevice.get('/session');
+
+      expect(seen.headers['X-Device-Fingerprint'], isNotNull);
+      expect(seen.headers['X-Device-Is-Physical'], isNotNull);
+      expect(seen.headers['X-Device-Platform'], isNotNull);
     });
   });
 

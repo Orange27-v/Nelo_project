@@ -48,6 +48,10 @@ final class SignedMediaUrl
 
     public function sign(string $path, Carbon $expiresAt): string
     {
+        if ($this->tokenKey === '') {
+            return sprintf('https://%s%s', $this->pullZone, $path);
+        }
+
         $expires = $expiresAt->getTimestamp();
 
         $token = rtrim(strtr(

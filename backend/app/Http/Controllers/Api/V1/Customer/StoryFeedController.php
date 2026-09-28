@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Customer;
 
+use App\Domain\Stories\BuildRecommendedFeed;
+use App\Domain\Stories\ClaimStoryReward;
 use App\Domain\Stories\RecordStoryView;
 use App\Domain\Stories\RecordWatchProgress;
 use App\Http\Controllers\Controller;
@@ -11,7 +13,9 @@ use App\Http\Requests\Stories\ReactToStoryRequest;
 use App\Http\Requests\Stories\RecordWatchRequest;
 use App\Models\Story;
 use App\Models\StoryReaction;
+use App\Models\StoryViewReward;
 use App\Services\Media\BunnyStream;
+use App\Services\Media\CloudflareStream;
 use App\Services\Media\SignedMediaUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,32 +25,32 @@ final class StoryFeedController extends Controller
 {
     public function __construct(
         private readonly SignedMediaUrl $signer,
-        private readonly BunnyStream $stream,
+        private readonly CloudflareStream $cloudflare,
+        private readonly BunnyStream $bunny,
     ) {}
 
     /**
      * The status rail.
      *
-     * Same consent boundary as Discover: only businesses in the categories
-     * this customer chose. A story is not a way around that.
+     * Ranked using the multi-factor recommendation algorithm from algotithm.md:
+     * Category match, recency decay, advertiser tier, and historical completion.
      */
     public function index(Request $request): JsonResponse
     {
-        $interests = $request->user()->interests()->pluck('interests.id');
+        $user = $request->user();
 
-        $stories = Story::query()
-            ->live()
-            ->whereHas('business', fn (Builder $q) => $q
-                ->whereNull('suspended_at')
-                ->whereHas('targetInterests', fn (Builder $i) => $i->whereIn('interests.id', $interests)))
-            ->with('business:id,name,category,verified_at,verification_tier')
-            // Pinned first — that is what pinning is sold as.
-            ->orderByRaw('pinned_until IS NULL OR pinned_until < ?', [now()])
-            ->orderByDesc('published_at')
-            ->paginate(30);
+        $claimedStoryIds = StoryViewReward::where('story_view_rewards.user_id', $user->id)
+            ->join('story_views', 'story_views.id', '=', 'story_view_rewards.story_view_id')
+            ->pluck('story_views.story_id')
+            ->all();
+
+        $stories = app(BuildRecommendedFeed::class)($user, perPage: 30);
 
         return response()->json(
-            $stories->through(fn (Story $story) => $this->present($story))
+            $stories->through(fn (Story $story) => $this->present(
+                $story,
+                in_array($story->id, $claimedStoryIds, true),
+            ))
         );
     }
 
@@ -57,7 +61,11 @@ final class StoryFeedController extends Controller
 
         app(RecordStoryView::class)($story, $request->user());
 
-        return response()->json($this->present($story->load('business')));
+        $hasClaimed = StoryViewReward::where('user_id', $request->user()->id)
+            ->whereHas('view', fn (Builder $v) => $v->where('story_id', $story->id))
+            ->exists();
+
+        return response()->json($this->present($story->load(['business', 'campaign']), $hasClaimed));
     }
 
     /**
@@ -82,6 +90,73 @@ final class StoryFeedController extends Controller
             'watched_seconds' => $view->watched_seconds,
             'qualified' => $view->hasQualified(),
         ], 202);
+    }
+
+    /**
+     * Explicit claim for a qualified story view reward.
+     *
+     * Once a viewer completes the required watch duration, this commits the spend
+     * from the active campaign budget and creates a pending reward for the viewer.
+     */
+    public function claim(Request $request, Story $story): JsonResponse
+    {
+        abort_unless($story->isPlayable(), 410, 'That story has ended.');
+
+        $fingerprint = $request->header('X-Device-Fingerprint');
+        $isPhysicalHeader = $request->header('X-Device-Is-Physical');
+        $isPhysical = true;
+        if ($isPhysicalHeader !== null && ($isPhysicalHeader === '0' || strtolower($isPhysicalHeader) === 'false')) {
+            $isPhysical = false;
+        }
+
+        $platform = $request->header('X-Device-Platform', 'android');
+        $deviceModel = $request->header('X-Device-Model');
+
+        $result = app(ClaimStoryReward::class)(
+            $story,
+            $request->user(),
+            is_string($fingerprint) && $fingerprint !== '' ? $fingerprint : null,
+            $isPhysical,
+            $platform !== '' ? $platform : 'android',
+            is_string($deviceModel) && $deviceModel !== '' ? $deviceModel : null,
+        );
+
+        return match ($result->status) {
+            'success' => response()->json([
+                'success' => true,
+                'reward_kobo' => $result->reward->amount_kobo,
+                'status' => $result->reward->status->value,
+                'clears_at' => $result->reward->clears_at->toIso8601String(),
+            ], 200),
+            'emulator_blocked' => response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], 403),
+            'multi_account_blocked' => response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], 403),
+            'already_claimed' => response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], 409),
+            'not_qualified' => response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], 422),
+            'exhausted' => response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], 410),
+            'cap_reached' => response()->json([
+                'success' => false,
+                'message' => $result->message,
+            ], 429),
+            default => response()->json([
+                'success' => false,
+                'message' => $result->message ?? 'Rewards are currently unavailable for this story.',
+            ], 400),
+        };
     }
 
     public function react(ReactToStoryRequest $request, Story $story): JsonResponse
@@ -116,11 +191,17 @@ final class StoryFeedController extends Controller
      * story that has since ended is worthless — which is what makes a one-hour
      * story genuinely one hour rather than one hour of being listed.
      */
-    private function present(Story $story): array
+    private function present(Story $story, bool $hasClaimed = false): array
     {
+        $useCloudflare = (string) config('services.cloudflare.stream.account_id') !== '';
+        $stream = $useCloudflare ? $this->cloudflare : $this->bunny;
+
         $path = $story->kind === Story::VIDEO
-            ? $this->stream->playbackPath($story->bunny_video_id)
-            : $story->storage_path;
+            ? $stream->playbackPath((string) $story->bunny_video_id)
+            : (string) $story->storage_path;
+
+        $campaign = $story->campaign;
+        $isEligible = $campaign !== null && $campaign->isRunning();
 
         return [
             'id' => $story->id,
@@ -129,10 +210,15 @@ final class StoryFeedController extends Controller
             'duration_seconds' => $story->duration_seconds,
             'media_url' => $this->signer->forStory($story, $path),
             'thumbnail_url' => $story->kind === Story::VIDEO
-                ? $this->signer->forStory($story, $this->stream->thumbnailPath($story->bunny_video_id))
+                ? $this->signer->forStory($story, $stream->thumbnailPath((string) $story->bunny_video_id))
                 : null,
             'expires_at' => $story->expires_at?->toIso8601String(),
             'is_pinned' => $story->isPinned(),
+            'reward' => [
+                'has_reward' => $isEligible,
+                'already_claimed' => $hasClaimed,
+                'amount_kobo' => $isEligible ? $campaign->reward_kobo : 0,
+            ],
             'business' => [
                 'id' => $story->business->id,
                 'name' => $story->business->name,

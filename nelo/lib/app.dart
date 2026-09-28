@@ -41,6 +41,7 @@ import 'package:nelo/screens/shared/splash_screen.dart';
 import 'package:nelo/screens/shared/update_required_screen.dart';
 import 'package:nelo/screens/user/dashboard/dashboard_screen.dart';
 import 'package:nelo/services/device_contacts.dart';
+import 'package:nelo/services/device_identity_service.dart';
 import 'package:nelo/services/push_service.dart';
 import 'package:nelo/services/tus_uploader.dart';
 
@@ -58,8 +59,10 @@ class _NeloAppState extends State<NeloApp> {
   /// the router needs the repository that holds the token — so they are
   /// constructed together here rather than injected in a circle.
   late final TokenStore _tokens = TokenStore();
+  late final DeviceIdentityService _deviceIdentity = DeviceIdentityService();
   late final ApiClient _api = ApiClient(
     tokens: _tokens,
+    deviceIdentity: _deviceIdentity,
     onSessionExpired: () => _appBloc.add(const SessionExpired()),
   );
   late final SessionRepository _sessions =

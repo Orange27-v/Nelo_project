@@ -85,13 +85,10 @@ return [
             'max' => 86_400,
         ],
         /*
-         * The longest video a business may publish. Long-form is the point of
-         * the rewarded-view product — a merchant buys watch time, not a
-         * six-second glance — but it has to be bounded, because everything
-         * downstream of it is billed: encoding, storage, and egress on every
-         * play.
+         * The longest video a business may publish: 1 minute 39 seconds (99 seconds).
+         * High-engagement stories are bounded, limiting encoding, storage, and egress.
          */
-        'max_duration_seconds' => 5_400, // 90 minutes
+        'max_duration_seconds' => 99, // 1 minute 39 seconds
 
         /*
          * 15 minutes, or long enough to finish the video, whichever is more —

@@ -35,9 +35,9 @@ return new class extends Migration
              */
             $table->boolean('is_active')->default(false);
 
-            // ₦1.00 to the user, ₦0.50 to Nelo. Kobo, like every other amount.
-            $table->unsignedInteger('reward_kobo')->default(100);
-            $table->unsignedInteger('platform_fee_kobo')->default(50);
+            // ₦2.00 to the user, ₦1.00 to Nelo. Kobo, like every other amount.
+            $table->unsignedInteger('reward_kobo')->default(200);
+            $table->unsignedInteger('platform_fee_kobo')->default(100);
 
             /*
              * How much of a story has to be watched before it pays.
@@ -51,7 +51,7 @@ return new class extends Migration
              * An integer percent rather than a fraction — this decides what gets
              * paid, and there are no floats anywhere near money here.
              */
-            $table->unsignedTinyInteger('qualify_percent')->default(50);
+            $table->unsignedTinyInteger('qualify_percent')->default(100);
             $table->unsignedSmallInteger('qualify_floor_seconds')->default(3);
             $table->unsignedSmallInteger('qualify_ceiling_seconds')->default(300);
 

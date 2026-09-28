@@ -19,6 +19,9 @@ class Story extends Equatable {
     this.isPinned = false,
     this.businessCategory,
     this.businessIsVerified = false,
+    this.hasReward = false,
+    this.alreadyClaimed = false,
+    this.rewardAmountKobo = 0,
   });
 
   final int id;
@@ -40,10 +43,37 @@ class Story extends Equatable {
   final String? businessCategory;
   final bool businessIsVerified;
 
+  final bool hasReward;
+  final bool alreadyClaimed;
+  final int rewardAmountKobo;
+
   bool get isVideo => kind == 'video';
+
+  Story copyWith({
+    bool? alreadyClaimed,
+  }) {
+    return Story(
+      id: id,
+      kind: kind,
+      mediaUrl: mediaUrl,
+      durationSeconds: durationSeconds,
+      businessId: businessId,
+      businessName: businessName,
+      caption: caption,
+      thumbnailUrl: thumbnailUrl,
+      expiresAt: expiresAt,
+      isPinned: isPinned,
+      businessCategory: businessCategory,
+      businessIsVerified: businessIsVerified,
+      hasReward: hasReward,
+      alreadyClaimed: alreadyClaimed ?? this.alreadyClaimed,
+      rewardAmountKobo: rewardAmountKobo,
+    );
+  }
 
   factory Story.fromJson(Map<String, dynamic> json) {
     final business = json['business'] as Map<String, dynamic>? ?? const {};
+    final reward = json['reward'] as Map<String, dynamic>? ?? const {};
 
     return Story(
       id: json['id'] as int,
@@ -60,11 +90,50 @@ class Story extends Equatable {
       businessName: business['name'] as String? ?? '',
       businessCategory: business['category'] as String?,
       businessIsVerified: business['is_verified'] as bool? ?? false,
+      hasReward: reward['has_reward'] as bool? ?? false,
+      alreadyClaimed: reward['already_claimed'] as bool? ?? false,
+      rewardAmountKobo: reward['amount_kobo'] as int? ?? 0,
     );
   }
 
   @override
-  List<Object?> get props => [id, kind, mediaUrl, expiresAt];
+  List<Object?> get props => [
+        id,
+        kind,
+        mediaUrl,
+        expiresAt,
+        hasReward,
+        alreadyClaimed,
+        rewardAmountKobo,
+      ];
+}
+
+/// The outcome of an explicit claim for a completed story view reward.
+class StoryClaimResult extends Equatable {
+  const StoryClaimResult({
+    required this.success,
+    required this.rewardKobo,
+    this.message,
+    this.clearsAt,
+  });
+
+  final bool success;
+  final int rewardKobo;
+  final String? message;
+  final DateTime? clearsAt;
+
+  factory StoryClaimResult.fromJson(Map<String, dynamic> json) =>
+      StoryClaimResult(
+        success: json['success'] as bool? ?? false,
+        rewardKobo: json['reward_kobo'] as int? ?? 0,
+        message: json['message'] as String?,
+        clearsAt: json['clears_at'] == null
+            ? null
+            : DateTime.tryParse(json['clears_at'].toString()),
+      );
+
+  @override
+  List<Object?> get props => [success, rewardKobo, message, clearsAt];
 }
 
 /// What the server credited a viewer with, after a watch heartbeat.

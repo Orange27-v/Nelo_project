@@ -6,6 +6,7 @@ import 'package:nelo/config/environment.dart';
 import 'package:nelo/data/api_exception.dart';
 import 'package:nelo/data/token_store.dart';
 import 'package:nelo/models/money.dart';
+import 'package:nelo/services/device_identity_service.dart';
 
 /// The single way the app talks to the API.
 ///
@@ -20,10 +21,12 @@ import 'package:nelo/models/money.dart';
 class ApiClient {
   ApiClient({
     required TokenStore tokens,
+    DeviceIdentityService? deviceIdentity,
     Dio? dio,
     String? baseUrl,
     this.onSessionExpired,
   })  : _tokens = tokens,
+        _deviceIdentity = deviceIdentity,
         _dio = dio ?? Dio() {
     _dio.options
       ..baseUrl = baseUrl ?? Environment.apiBaseUrl
@@ -46,6 +49,12 @@ class ApiClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
 
+          final deviceIdentity = _deviceIdentity;
+          if (deviceIdentity != null) {
+            final identity = await deviceIdentity.getIdentity();
+            options.headers.addAll(identity.toHeaders());
+          }
+
           handler.next(options);
         },
       ),
@@ -60,6 +69,7 @@ class ApiClient {
 
   final Dio _dio;
   final TokenStore _tokens;
+  final DeviceIdentityService? _deviceIdentity;
 
   /// Fired once when the server rejects the token, after it has been cleared.
   /// The root router listens and sends the customer back to the door.

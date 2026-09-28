@@ -128,18 +128,18 @@ describe('the encode webhook', function () {
     });
 
     it('keeps a story open at least as long as its own video runs', function () {
-        $this->encodedLength = 5_400;
+        config(['nelo.stories.lifetimes.free' => 60]);
+        $this->encodedLength = 90;
 
         $this->postJson('/webhooks/bunny?secret=hook-secret', [
             'VideoGuid' => 'vid-abc-123',
             'Status' => 3,
         ])->assertOk();
 
-        // The free tier runs an hour; this video runs ninety minutes. A window
-        // shorter than the video is one nobody can watch to the end, and a
-        // viewer who cannot finish cannot qualify.
+        // The free tier was configured for 60s; this video runs 90 seconds. A window
+        // shorter than the video is one nobody can watch to the end.
         expect($this->story->fresh()->expires_at->timestamp)
-            ->toBe(now()->addSeconds(5_400)->timestamp);
+            ->toBe(now()->addSeconds(90)->timestamp);
     });
 
     it('rejects a video longer than the limit', function () {
@@ -413,6 +413,8 @@ it('keeps a merchant out of another merchant\'s stories', function () {
 
 describe('watch progress', function () {
     beforeEach(function () {
+        config(['nelo.stories.max_duration_seconds' => 5_400]);
+
         $this->story = Story::factory()->live('pro')->create([
             'business_id' => $this->business->id,
             'moderation_status' => Story::MODERATION_APPROVED,
