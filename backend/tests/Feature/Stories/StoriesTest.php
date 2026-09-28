@@ -22,6 +22,7 @@ use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     config([
+        'services.cloudflare.stream.account_id' => null,
         'services.bunny.stream.library_id' => '12345',
         'services.bunny.stream.api_key' => 'stream-key',
         'services.bunny.stream.cdn_hostname' => 'vz-test.b-cdn.net',

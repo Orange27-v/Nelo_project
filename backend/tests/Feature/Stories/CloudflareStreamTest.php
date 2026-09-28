@@ -166,4 +166,158 @@ describe('Cloudflare Stream Webhook', function () {
         $story->refresh();
         expect($story->status)->toBe(Story::REJECTED);
     });
+
+    it('rejects a video longer than the 99s limit', function () {
+        $story = Story::factory()->create([
+            'business_id' => $this->business->id,
+            'bunny_video_id' => 'cf-video-guid-long',
+            'status' => Story::UPLOADING,
+        ]);
+
+        Http::fake([
+            '*api.cloudflare.com/client/v4/accounts/cf-account-123/stream/cf-video-guid-long' => Http::response([
+                'result' => [
+                    'duration' => 100.0, // Over 99 seconds
+                ],
+                'success' => true,
+            ]),
+        ]);
+
+        $payload = [
+            'uid' => 'cf-video-guid-long',
+            'status' => ['state' => 'ready'],
+        ];
+        $content = json_encode($payload, JSON_THROW_ON_ERROR);
+        $time = time();
+        $secret = 'cf-secret-xyz';
+        $signature = hash_hmac('sha256', "{$time}.{$content}", $secret);
+        $header = "time={$time},sig1={$signature}";
+
+        $response = $this->call(
+            'POST',
+            '/webhooks/cloudflare/stream',
+            [],
+            [],
+            [],
+            [
+                'HTTP_WEBHOOK_SIGNATURE' => $header,
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            $content
+        );
+
+        $response->assertOk();
+
+        $story->refresh();
+        expect($story->status)->toBe(Story::REJECTED)
+            ->and($story->moderation_status)->toBe(Story::MODERATION_REJECTED);
+    });
+
+    it('drops a redelivery of the same status', function () {
+        $story = Story::factory()->create([
+            'business_id' => $this->business->id,
+            'bunny_video_id' => 'cf-video-guid-dup',
+            'status' => Story::UPLOADING,
+        ]);
+
+        Http::fake([
+            '*api.cloudflare.com/client/v4/accounts/cf-account-123/stream/cf-video-guid-dup' => Http::response([
+                'result' => ['duration' => 30.0],
+                'success' => true,
+            ]),
+        ]);
+
+        $payload = [
+            'uid' => 'cf-video-guid-dup',
+            'status' => ['state' => 'ready'],
+        ];
+        $content = json_encode($payload, JSON_THROW_ON_ERROR);
+        $time = time();
+        $secret = 'cf-secret-xyz';
+        $signature = hash_hmac('sha256', "{$time}.{$content}", $secret);
+        $header = "time={$time},sig1={$signature}";
+
+        $headers = [
+            'HTTP_WEBHOOK_SIGNATURE' => $header,
+            'CONTENT_TYPE' => 'application/json',
+        ];
+
+        $this->call('POST', '/webhooks/cloudflare/stream', [], [], [], $headers, $content)->assertOk();
+        $this->call('POST', '/webhooks/cloudflare/stream', [], [], [], $headers, $content)
+            ->assertOk()
+            ->assertJsonPath('status', 'duplicate');
+
+        expect(WebhookEvent::where('provider', 'cloudflare')->count())->toBe(1);
+    });
+
+    it('acknowledges an unknown video without crashing', function () {
+        $payload = [
+            'uid' => 'unknown-video-guid',
+            'status' => ['state' => 'ready'],
+        ];
+        $content = json_encode($payload, JSON_THROW_ON_ERROR);
+        $time = time();
+        $secret = 'cf-secret-xyz';
+        $signature = hash_hmac('sha256', "{$time}.{$content}", $secret);
+        $header = "time={$time},sig1={$signature}";
+
+        $response = $this->call(
+            'POST',
+            '/webhooks/cloudflare/stream',
+            [],
+            [],
+            [],
+            [
+                'HTTP_WEBHOOK_SIGNATURE' => $header,
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            $content
+        );
+
+        $response->assertOk()->assertJsonPath('status', 'unknown');
+    });
+});
+
+describe('Cloudflare Stream Playback & Customer Delivery', function () {
+    it('is not playable until Cloudflare webhook finishes', function () {
+        Http::fake([
+            '*api.cloudflare.com/client/v4/accounts/cf-account-123/stream/direct_upload' => Http::response([
+                'result' => [
+                    'uploadURL' => 'https://upload.videodelivery.net/tus/token',
+                    'uid' => 'cf-not-ready',
+                ],
+                'success' => true,
+            ]),
+        ]);
+
+        ($this->asMerchant)();
+        $this->postJson('/api/v1/business/stories/upload-intent', []);
+
+        $story = Story::where('bunny_video_id', 'cf-not-ready')->first();
+        expect($story->isPlayable())->toBeFalse();
+
+        $customer = User::factory()->create();
+        $customer->interests()->attach($this->interest);
+        Sanctum::actingAs($customer, ['profile:customer']);
+
+        $this->getJson('/api/v1/customer/stories')->assertJsonCount(0, 'data');
+    });
+
+    it('delivers Cloudflare Stream manifest and thumbnail via videodelivery.net', function () {
+        $customer = User::factory()->create();
+        $customer->interests()->attach($this->interest);
+        Sanctum::actingAs($customer, ['profile:customer']);
+
+        $story = Story::factory()->live()->create([
+            'business_id' => $this->business->id,
+            'bunny_video_id' => 'cf-video-guid-playback',
+            'kind' => Story::VIDEO,
+            'moderation_status' => Story::MODERATION_APPROVED,
+        ]);
+
+        $response = $this->getJson("/api/v1/customer/stories/{$story->id}");
+        $response->assertOk()
+            ->assertJsonPath('media_url', 'https://videodelivery.net/cf-video-guid-playback/manifest/video.m3u8')
+            ->assertJsonPath('thumbnail_url', 'https://videodelivery.net/cf-video-guid-playback/thumbnails/thumbnail.jpg');
+    });
 });

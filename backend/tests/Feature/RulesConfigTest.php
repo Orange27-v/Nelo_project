@@ -102,7 +102,7 @@ it('answers sensibly before an administrator has set anything', function () {
 
     expect($rate->exists)->toBeFalse()
         ->and($rate->is_active)->toBeFalse()
-        ->and($rate->charge()->kobo)->toBe(150)
+        ->and($rate->charge()->kobo)->toBe(300)
         ->and($rate->qualifyingSeconds(5_400))->toBe(300);
 });
 

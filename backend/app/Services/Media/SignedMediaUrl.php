@@ -35,7 +35,7 @@ final class SignedMediaUrl
     /**
      * @throws MediaException when the story is no longer playable
      */
-    public function forStory(Story $story, string $path): string
+    public function forStory(Story $story, string $path, ?string $host = null): string
     {
         $ttl = $this->ttlFor($story);
 
@@ -43,13 +43,15 @@ final class SignedMediaUrl
             throw MediaException::expired();
         }
 
-        return $this->sign($path, now()->addSeconds($ttl));
+        return $this->sign($path, now()->addSeconds($ttl), $host);
     }
 
-    public function sign(string $path, Carbon $expiresAt): string
+    public function sign(string $path, Carbon $expiresAt, ?string $host = null): string
     {
-        if ($this->tokenKey === '') {
-            return sprintf('https://%s%s', $this->pullZone, $path);
+        $domain = $host ?? $this->pullZone;
+
+        if ($this->tokenKey === '' || $host !== null) {
+            return sprintf('https://%s%s', $domain, $path);
         }
 
         $expires = $expiresAt->getTimestamp();
@@ -60,7 +62,7 @@ final class SignedMediaUrl
             '-_',
         ), '=');
 
-        return sprintf('https://%s%s?token=%s&expires=%d', $this->pullZone, $path, $token, $expires);
+        return sprintf('https://%s%s?token=%s&expires=%d', $domain, $path, $token, $expires);
     }
 
     /**

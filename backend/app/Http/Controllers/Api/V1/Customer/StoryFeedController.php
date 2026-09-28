@@ -203,14 +203,18 @@ final class StoryFeedController extends Controller
         $campaign = $story->campaign;
         $isEligible = $campaign !== null && $campaign->isRunning();
 
+        $host = ($story->kind === Story::VIDEO && $useCloudflare)
+            ? $this->cloudflare->subdomain()
+            : null;
+
         return [
             'id' => $story->id,
             'kind' => $story->kind,
             'caption' => $story->caption,
             'duration_seconds' => $story->duration_seconds,
-            'media_url' => $this->signer->forStory($story, $path),
+            'media_url' => $this->signer->forStory($story, $path, $host),
             'thumbnail_url' => $story->kind === Story::VIDEO
-                ? $this->signer->forStory($story, $stream->thumbnailPath((string) $story->bunny_video_id))
+                ? $this->signer->forStory($story, $stream->thumbnailPath((string) $story->bunny_video_id), $host)
                 : null,
             'expires_at' => $story->expires_at?->toIso8601String(),
             'is_pinned' => $story->isPinned(),
